@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seesaw Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3efe6;--ink:#1c1a17;--muted:#6d665b;--panel:#e9e3d6;--rule:#d4cab6;--a:#c8553d;--b:#2f7f86;--warm:#e2a03f;--cool:#8f9db0;--x:#9b2d20;--pos:#c8553d;--neg:#2f6f9e;--storm:rgba(200,85,61,.10)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#191816;--ink:#eee7d9;--muted:#a39a8a;--panel:#23201c;--rule:#3a352d;--a:#ff7a5c;--b:#4fb3bb;--warm:#d39a35;--cool:#56606e;--x:#ff6b57;--pos:#ff7a5c;--neg:#5aa2d6;--storm:rgba(255,122,92,.12)}}
+:root[data-theme="dark"]{--paper:#191816;--ink:#eee7d9;--muted:#a39a8a;--panel:#23201c;--rule:#3a352d;--a:#ff7a5c;--b:#4fb3bb;--warm:#d39a35;--cool:#56606e;--x:#ff6b57;--pos:#ff7a5c;--neg:#5aa2d6;--storm:rgba(255,122,92,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14.5px/1.55 "IBM Plex Mono",ui-monospace,monospace}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 24px}
+header{padding-top:22px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:29px;margin:0 0 4px}
+.sub{color:var(--muted);max-width:900px;margin:0 0 12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-bottom:20px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:0 16px}header,footer{padding-left:16px;padding-right:16px}}
+.board{background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden;align-self:start}
+#ring{display:block;width:100%;height:auto;aspect-ratio:1/1;max-height:720px}
+#strip{display:block;width:100%;height:150px;border-top:1px solid var(--rule)}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:16px;margin:0 0 8px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+select,input[type=range]{font:inherit;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;max-width:185px}
+input[type=range]{width:150px;padding:0;accent-color:var(--b)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-size:13px;background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:6px 11px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.row span:nth-child(odd){color:var(--muted)}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+footer{color:var(--muted);font-size:12.5px;padding-bottom:28px}
+a{color:inherit}
+code{font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>A sheet of seesaws</h1>
+  <p class="sub">64 sources sit on a ring. Each hides a state (warm or cool) that flips in stretches, calmly or in storms, and shows a noisy sample that is redrawn only every 1, 2, 4 or 8 ticks. Under each source is one seesaw unit: it looks when it is unsure enough, then tires and recovers at its own pace. Surprise spreads doubt to its neighbours. One global number, arousal, turns with the recent surprise. The total looking is held at the same budget whatever you switch, so what changes is where and when the sheet looks.</p>
+</header>
+<main>
+  <div class="board">
+    <canvas id="ring" width="1000" height="1000" aria-label="Ring of sources, beliefs and seesaw units"></canvas>
+    <canvas id="strip" width="1000" height="150" aria-label="Reads, arousal and accuracy over time"></canvas>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>Layers</h2>
+      <label>Local recovery <select id="local">
+        <option value="learned" selected>learned per unit</option>
+        <option value="shared">shared τ = 3</option>
+        <option value="none">no fatigue</option>
+      </select></label>
+      <label>Lateral <select id="lateral">
+        <option value="ring" selected>neighbours</option>
+        <option value="random">random partners</option>
+        <option value="none">none</option>
+      </select></label>
+      <label>Global arousal <select id="glob">
+        <option value="adaptive" selected>surprise raises it</option>
+        <option value="none">off</option>
+        <option value="flipped">flipped</option>
+      </select></label>
+      <label>Reads per tick (budget) <input type="range" id="budget" min="4" max="24" value="12"></label>
+      <label>Speed <input type="range" id="speed" min="1" max="30" value="8"></label>
+      <div class="btns">
+        <button id="storm">Storm now</button>
+        <button class="ghost" id="calm">Calm now</button>
+        <button class="ghost" id="cycle">Auto cycle: on</button>
+        <button class="ghost" id="pause">Pause</button>
+        <button class="ghost" id="reset">Reset score</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Running score</h2>
+      <div class="row">
+        <span>beliefs right, last 300 ticks</span><b id="acc">–</b>
+        <span>in calm since reset</span><b id="accC">–</b>
+        <span>in storm since reset</span><b id="accS">–</b>
+        <span>reads per tick</span><b id="rd">–</b>
+        <span>reads that saw nothing new</span><b id="stl">–</b>
+        <span>phase</span><b id="ph">–</b>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Reading the ring</h2>
+      <p class="note" style="margin:0">
+        <span class="sw" style="background:var(--pos)"></span><span class="sw" style="background:var(--neg)"></span>outer: the world's hidden state · next: the sheet's belief (faint = unsure)<br>
+        units: grey = fatigue, bright flash = a read, teal arc = doubt arriving from a neighbour<br>
+        inner bars: each unit's learned recovery time; the dot marks its source's true refresh interval
+      </p>
+    </div>
+    <div class="card">
+      <h2>What the full runs found</h2>
+      <p class="note" style="margin:0" id="findings">Python version, <code>experiments/pulse_sheet.py</code>, 24 worlds, every condition held to the same reads per tick. Details in the README (E7).</p>
+    </div>
+  </aside>
+</main>
+<footer>Ported from <code>gating/pulse_sheet.py</code>; the README numbers come from the Python version. <a href="https://github.com/anttiluode/GatingAsConsciousnessClaude">github.com/anttiluode/GatingAsConsciousnessClaude</a> · <a href="index.html">the gating twins</a> · sibling: <a href="https://github.com/anttiluode/GatingAsConsciousness">GatingAsConsciousness</a> (Astra)</footer>
+<script>
+(() => {
+const K = 64, SIGMA = 1.2, PERIOD = 300, H_CALM = 0.02, H_STORM = 0.35;
+const LEAK = 0.015, G0 = 2.0, ETA = 0.15, RHO = 0.25, W_LAT = 0.8, KAPPA = 1.5, S_TC = 20;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// small seeded rng
+let seed = 12345;
+const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const gauss = () => { let u = 0, v = 0; while (!u) u = rand(); v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const poisson = lam => { let L = Math.exp(-lam), k = 0, p = 1; do { k++; p *= rand(); } while (p > L); return k - 1; };
+
+// world
+const s = new Int8Array(K), x = new Float64Array(K), sid = new Int32Array(K), r = new Int32Array(K), off = new Int32Array(K);
+for (let k = 0; k < K; k++) { s[k] = rand() < .5 ? -1 : 1; r[k] = [1, 2, 4, 8][Math.floor(rand() * 4)]; off[k] = Math.floor(rand() * 8); x[k] = s[k] + SIGMA * gauss(); }
+// reader
+const L = new Float64Array(K), f = new Float64Array(K), tau = new Float64Array(K).fill(3), lastId = new Int32Array(K).fill(-1);
+const flash = new Float64Array(K), doubt = new Float64Array(K);
+const ringNb = [], randNb = [];
+for (let k = 0; k < K; k++) {
+  ringNb.push([(k + K - 2) % K, (k + K - 1) % K, (k + 1) % K, (k + 2) % K]);
+  const pick = []; while (pick.length < 4) { const j = Math.floor(rand() * K); if (j !== k && !pick.includes(j)) pick.push(j); } randNb.push(pick);
+}
+let t = 0, sbar = 0, thetaBase = 0.45, readsEma = 12, stormy = false, autoCycle = true, phaseT = 0, paused = false;
+let theta = thetaBase;
+const hist = []; // per tick: reads, arousal, acc, storm
+let accWin = [], score = { c: 0, cn: 0, s: 0, sn: 0 }, staleWin = [];
+
+function tick() {
+  // world
+  if (autoCycle) { phaseT++; if (phaseT >= PERIOD) { phaseT = 0; stormy = !stormy; } }
+  const nEv = poisson(stormy ? H_STORM : H_CALM);
+  for (let e = 0; e < nEv; e++) {
+    const c = Math.floor(rand() * K), len = 3 + Math.floor(rand() * 7);
+    for (let i = 0; i < len; i++) { const k = (c + i) % K; s[k] = -s[k]; }
+  }
+  for (let k = 0; k < K; k++) if ((t + off[k]) % r[k] === 0) { x[k] = s[k] + SIGMA * gauss(); sid[k]++; }
+
+  const local = $('local').value, lateral = $('lateral').value, glob = $('glob').value;
+  const budget = +$('budget').value;
+  // global arousal: lowers the firing threshold when recent surprise is high
+  const m = glob === 'adaptive' ? sbar : glob === 'flipped' ? -sbar : 0;
+  theta = thetaBase - KAPPA * m;
+  const G = local === 'none' ? 0 : G0;
+  if (local === 'shared') tau.fill(3);
+
+  for (let k = 0; k < K; k++) L[k] *= (1 - LEAK);
+  const surprise = new Float64Array(K);
+  let reads = 0, stale = 0, nFresh = 0, sumS = 0;
+  const active = new Uint8Array(K);
+  for (let k = 0; k < K; k++) {
+    const U = 1 - Math.abs(Math.tanh(L[k] / 2));
+    if (U - G * f[k] > theta) active[k] = 1;
+  }
+  for (let k = 0; k < K; k++) {
+    if (!active[k]) continue;
+    reads++;
+    const fresh = sid[k] !== lastId[k];
+    if (fresh) {
+      const sp = Math.max(0, -x[k] * Math.tanh(L[k] / 2));
+      surprise[k] = sp; sumS += sp; nFresh++;
+      L[k] = Math.max(-8, Math.min(8, L[k] + 2 * x[k] / (SIGMA * SIGMA)));
+      if (local === 'learned') tau[k] *= Math.exp(-ETA * RHO / (1 - RHO));
+    } else {
+      stale++;
+      if (local === 'learned') tau[k] *= Math.exp(ETA);
+    }
+    tau[k] = Math.max(0.5, Math.min(40, tau[k]));
+    lastId[k] = sid[k];
+    flash[k] = 1;
+  }
+  if (lateral !== 'none') {
+    const nb = lateral === 'ring' ? ringNb : randNb;
+    const got = new Float64Array(K);
+    for (let k = 0; k < K; k++) for (const j of nb[k]) got[k] += surprise[j];
+    for (let k = 0; k < K; k++) if (got[k] > 0) { L[k] *= Math.exp(-W_LAT * got[k]); doubt[k] = Math.min(1, doubt[k] + got[k]); }
+  }
+  for (let k = 0; k < K; k++) {
+    f[k] = active[k] ? 1 : f[k] * Math.exp(-1 / (local === 'none' ? 3 : tau[k]));
+    flash[k] *= 0.6; doubt[k] *= 0.7;
+  }
+  if (nFresh > 0) sbar += (sumS / nFresh - sbar) / S_TC;
+  // hold the budget: slow integral control on the base threshold
+  readsEma += (reads - readsEma) / 50;
+  thetaBase += 0.002 * (readsEma - budget);
+
+  let ok = 0; for (let k = 0; k < K; k++) ok += L[k] === 0 ? 0.5 : (Math.sign(L[k]) === s[k] ? 1 : 0);
+  const acc = ok / K;
+  accWin.push(acc); if (accWin.length > 300) accWin.shift();
+  staleWin.push([reads, stale]); if (staleWin.length > 300) staleWin.shift();
+  if (stormy) { score.s += acc; score.sn++; } else { score.c += acc; score.cn++; }
+  hist.push([reads, thetaBase - theta, acc, stormy]); if (hist.length > 600) hist.shift();
+  t++;
+}
+
+const ring = $('ring'), rc = ring.getContext('2d'), strip = $('strip'), sc = strip.getContext('2d');
+function arc(ctx, cx, cy, r0, r1, a0, a1, fill) {
+  ctx.beginPath(); ctx.arc(cx, cy, r1, a0, a1); ctx.arc(cx, cy, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function mix(hex, alpha) {
+  const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${alpha})`;
+}
+function draw() {
+  const W = ring.width, cx = W / 2, cy = W / 2, R = W * 0.47;
+  const pos = css('--pos'), neg = css('--neg'), ink = css('--ink'), muted = css('--muted'), b = css('--b'), a = css('--a'), rule = css('--rule');
+  rc.clearRect(0, 0, W, W);
+  const da = 2 * Math.PI / K, gap = 0.012;
+  for (let k = 0; k < K; k++) {
+    const a0 = -Math.PI / 2 + k * da + gap, a1 = a0 + da - 2 * gap;
+    arc(rc, cx, cy, R * 0.88, R * 0.98, a0, a1, s[k] > 0 ? pos : neg);
+    const p = Math.tanh(L[k] / 2);
+    arc(rc, cx, cy, R * 0.74, R * 0.85, a0, a1, mix(p > 0 ? pos : neg, 0.08 + 0.92 * Math.abs(p)));
+    const wrong = L[k] !== 0 && Math.sign(L[k]) !== s[k];
+    if (wrong) { rc.strokeStyle = ink; rc.lineWidth = 2; rc.beginPath(); rc.arc(cx, cy, R * 0.795, a0 + 0.01, a1 - 0.01); rc.stroke(); }
+    arc(rc, cx, cy, R * 0.56, R * 0.70, a0, a1, mix(muted, 0.08 + 0.6 * f[k]));
+    if (flash[k] > 0.05) arc(rc, cx, cy, R * 0.56, R * 0.70, a0, a1, mix(a, flash[k]));
+    if (doubt[k] > 0.05) { rc.strokeStyle = mix(b, Math.min(1, doubt[k])); rc.lineWidth = 6; rc.beginPath(); rc.arc(cx, cy, R * 0.715, a0, a1); rc.stroke(); }
+    // learned recovery time (log scale) and the true refresh interval
+    const sc_ = v => R * 0.22 + R * 0.28 * Math.log(v / 0.5) / Math.log(80);
+    const mid = (a0 + a1) / 2;
+    rc.strokeStyle = mix(ink, 0.55); rc.lineWidth = 4; rc.beginPath();
+    rc.moveTo(cx + R * 0.22 * Math.cos(mid), cy + R * 0.22 * Math.sin(mid));
+    const rt = sc_($('local').value === 'none' ? 0.5 : tau[k]);
+    rc.lineTo(cx + rt * Math.cos(mid), cy + rt * Math.sin(mid)); rc.stroke();
+    const rr = sc_(r[k]);
+    rc.fillStyle = a; rc.beginPath(); rc.arc(cx + rr * Math.cos(mid), cy + rr * Math.sin(mid), 4, 0, 2 * Math.PI); rc.fill();
+  }
+  rc.fillStyle = ink; rc.textAlign = 'center';
+  rc.font = '600 34px Fraunces, Georgia, serif'; rc.fillText(stormy ? 'storm' : 'calm', cx, cy - 6);
+  rc.font = '18px "IBM Plex Mono", monospace'; rc.fillStyle = muted;
+  rc.fillText(`tick ${t}`, cx, cy + 22);
+  rc.fillText(`arousal ${(thetaBase - theta).toFixed(2)}`, cx, cy + 46);
+
+  // strip
+  const SW = strip.width, SH = strip.height, n = hist.length;
+  sc.clearRect(0, 0, SW, SH);
+  const xs = i => (i + 600 - n) / 600 * SW;
+  sc.fillStyle = css('--storm');
+  for (let i = 0; i < n; i++) if (hist[i][3]) sc.fillRect(xs(i), 0, SW / 600 + 1, SH);
+  const line = (idx, col, lo, hi, lw) => {
+    sc.strokeStyle = col; sc.lineWidth = lw; sc.beginPath();
+    for (let i = 0; i < n; i++) { const y = SH - 8 - (hist[i][idx] - lo) / (hi - lo) * (SH - 16); i ? sc.lineTo(xs(i), y) : sc.moveTo(xs(i), y); }
+    sc.stroke();
+  };
+  line(0, mix(b, 0.7), 0, 40, 1);
+  line(1, a, -0.3, 0.6, 2);
+  line(2, ink, 0.5, 1, 1.6);
+  sc.font = '13px "IBM Plex Mono", monospace'; sc.textAlign = 'left';
+  sc.fillStyle = ink; sc.fillText('beliefs right', 10, 18);
+  sc.fillStyle = a; sc.fillText('arousal', 130, 18);
+  sc.fillStyle = b; sc.fillText('reads per tick', 210, 18);
+  sc.fillStyle = muted; sc.fillText('shaded: storm', 350, 18);
+
+  const mean = v => v.reduce((p, q) => p + q, 0) / Math.max(v.length, 1);
+  $('acc').textContent = (100 * mean(accWin)).toFixed(1) + '%';
+  $('accC').textContent = score.cn ? (100 * score.c / score.cn).toFixed(1) + '%' : '–';
+  $('accS').textContent = score.sn ? (100 * score.s / score.sn).toFixed(1) + '%' : '–';
+  const rs = staleWin.reduce((p, q) => [p[0] + q[0], p[1] + q[1]], [0, 0]);
+  $('rd').textContent = (rs[0] / Math.max(staleWin.length, 1)).toFixed(1);
+  $('stl').textContent = rs[0] ? (100 * rs[1] / rs[0]).toFixed(0) + '%' : '–';
+  $('ph').textContent = stormy ? 'storm' : 'calm';
+}
+
+let acc_ = 0;
+function loop() {
+  if (!paused) { acc_ += +$('speed').value / 8; while (acc_ >= 1) { tick(); acc_ -= 1; } }
+  draw(); requestAnimationFrame(loop);
+}
+$('storm').onclick = () => { stormy = true; phaseT = 0; };
+$('calm').onclick = () => { stormy = false; phaseT = 0; };
+$('cycle').onclick = e => { autoCycle = !autoCycle; e.target.textContent = 'Auto cycle: ' + (autoCycle ? 'on' : 'off'); };
+$('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; };
+$('reset').onclick = () => { score = { c: 0, cn: 0, s: 0, sn: 0 }; accWin = []; staleWin = []; };
+for (const id of ['local', 'lateral', 'glob', 'budget']) $(id).addEventListener('change', () => { score = { c: 0, cn: 0, s: 0, sn: 0 }; accWin = []; staleWin = []; if (id === 'local' && $('local').value === 'learned') tau.fill(3); });
+for (let i = 0; i < 400; i++) tick();
+loop();
+})();
+</script>
+</body>
+</html>
