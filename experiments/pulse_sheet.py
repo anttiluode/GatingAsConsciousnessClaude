@@ -95,7 +95,7 @@ def figure(W):
     B = 12
     full = match_budget(W, B)
     rr = run(W, record=True, theta=full["theta"])["rec"]
-    t0, t1 = 1050, 1350                 # calm -> storm boundary at 1200
+    t0, t1 = 1350, 1650                 # calm -> storm boundary at 1500 (storm on odd periods)
     fig, ax = plt.subplots(4, 1, figsize=(11, 9), sharex=True, gridspec_kw=dict(height_ratios=[2, 2, 2, 1]))
     ext = [t0, t1, 0, W["K"]]
     ax[0].imshow(W["s"][t0:t1, 0].T, aspect="auto", cmap="coolwarm", origin="lower", extent=ext)
@@ -107,12 +107,14 @@ def figure(W):
     ax[2].scatter(xs + t0, ys + 0.5, s=3, c="#c8553d")
     ax[2].set_ylabel("units: reads (red)\nfatigue (grey)")
     ax[3].plot(np.arange(t0, t1), rr["active"][t0:t1].sum(1), lw=0.8, color="#2f7f86", label="reads per tick")
-    ax[3].plot(np.arange(t0, t1), 10 * (0.4 - rr["theta"][t0:t1]) + 10, lw=1.4, color="#c8553d", label="arousal (threshold lowered)")
-    ax[3].axvline(1200, color="k", ls="--", lw=0.8)
-    ax[3].legend(loc="upper left", fontsize=8)
+    ax[3].set_ylabel("reads per tick", color="#2f7f86")
+    a2 = ax[3].twinx()
+    a2.plot(np.arange(t0, t1), rr["theta"][t0] - rr["theta"][t0:t1], lw=1.6, color="#c8553d")
+    a2.set_ylabel("arousal\n(threshold drop)", color="#c8553d")
+    ax[3].axvline(1500, color="k", ls="--", lw=0.8)
     ax[3].set_xlabel("tick (storm begins at the dashed line)")
     for a in ax[:3]:
-        a.axvline(1200, color="k", ls="--", lw=0.8)
+        a.axvline(1500, color="k", ls="--", lw=0.8)
     fig.suptitle("E7 · one sheet of seesaws reading a ring world (seed 0, 12 reads per tick on average)")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "pulse_sheet.png"), dpi=110)

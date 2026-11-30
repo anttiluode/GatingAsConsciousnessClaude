@@ -1,0 +1,470 @@
+{
+ "seeds": 24,
+ "K": 64,
+ "T": 3000,
+ "period": 300,
+ "budgets": {
+  "6": {
+   "full": {
+    "acc": 0.8543416341145834,
+    "reads": 6.013138888888889,
+    "stale": 0.11181994983208067,
+    "theta": 0.5286626815795898
+   },
+   "rows": [
+    {
+     "layer": "local",
+     "condition": "one shared recovery time, tau = 3",
+     "acc": 0.8530875651041668,
+     "reads": 6.014986111111111,
+     "stale": 0.04983617307696748,
+     "d_vs_full": -0.12540690104166594,
+     "sem": 0.09249384307011098
+    },
+    {
+     "layer": "local",
+     "condition": "one shared recovery time, the learned median (0.50)",
+     "acc": 0.8422970920138889,
+     "reads": 6.007138888888889,
+     "stale": 0.23591375076876125,
+     "d_vs_full": -1.2044542100694453,
+     "sem": 0.11244750504749738
+    },
+    {
+     "layer": "local",
+     "condition": "learned recovery times shuffled across units",
+     "acc": 0.8444034830729166,
+     "reads": 5.966513888888889,
+     "stale": 0.20165786367900482,
+     "d_vs_full": -0.9938151041666662,
+     "sem": 0.10842902735360159
+    },
+    {
+     "layer": "local",
+     "condition": "no fatigue at all (G = 0)",
+     "acc": 0.8083561197916665,
+     "reads": 5.953388888888889,
+     "stale": 0.444611379139799,
+     "d_vs_full": -4.598551432291667,
+     "sem": 0.1659672931180323
+    },
+    {
+     "layer": "local",
+     "condition": "reference: learned, and never reads a stale sample",
+     "acc": 0.8671291775173611,
+     "reads": 5.9848333333333334,
+     "stale": 0.0,
+     "d_vs_full": 1.2787543402777783,
+     "sem": 0.11544330778283063
+    },
+    {
+     "layer": "lateral",
+     "condition": "no lateral links",
+     "acc": 0.7975423177083334,
+     "reads": 5.895708333333333,
+     "stale": 0.09868524892164969,
+     "d_vs_full": -5.679931640625,
+     "sem": 0.18282813329525716
+    },
+    {
+     "layer": "lateral",
+     "condition": "same number of links, to random units",
+     "acc": 0.8357207573784722,
+     "reads": 5.969736111111111,
+     "stale": 0.10559279327906268,
+     "d_vs_full": -1.862087673611111,
+     "sem": 0.11788945221613199
+    },
+    {
+     "layer": "global",
+     "condition": "no global signal (fixed threshold)",
+     "acc": 0.8529600694444444,
+     "reads": 5.964819444444444,
+     "stale": 0.10882326232283272,
+     "d_vs_full": -0.13815646701388906,
+     "sem": 0.10552277107403149
+    },
+    {
+     "layer": "global",
+     "condition": "same signal, shifted by half a storm cycle",
+     "acc": 0.8456250000000001,
+     "reads": 5.994027777777778,
+     "stale": 0.10877493801700767,
+     "d_vs_full": -0.8716634114583329,
+     "sem": 0.08770252246835576
+    },
+    {
+     "layer": "global",
+     "condition": "sign flipped (surprise calms)",
+     "acc": 0.8470109049479166,
+     "reads": 6.015319444444445,
+     "stale": 0.10701380503021221,
+     "d_vs_full": -0.7330729166666661,
+     "sem": 0.10099506383518296
+    },
+    {
+     "layer": "global",
+     "condition": "signal turns fatigue weight G instead",
+     "acc": 0.8530105251736111,
+     "reads": 5.973569444444444,
+     "stale": 0.11380688542352074,
+     "d_vs_full": -0.1331108940972219,
+     "sem": 0.0868006930624903
+    },
+    {
+     "layer": "global",
+     "condition": "signal turns belief leak instead",
+     "acc": 0.8542681206597221,
+     "reads": 6.0071666666666665,
+     "stale": 0.10636369521589953,
+     "d_vs_full": -0.007351345486110901,
+     "sem": 0.08592251000195361
+    }
+   ],
+   "phase_split": {
+    "full": {
+     "reads_calm": 3.5427083333333336,
+     "reads_storm": 8.578055555555556,
+     "acc_calm": 0.9428352864583333,
+     "acc_storm": 0.7658479817708335
+    },
+    "no global signal": {
+     "reads_calm": 4.118229166666667,
+     "reads_storm": 7.899340277777777,
+     "acc_calm": 0.9477924262152778,
+     "acc_storm": 0.7581277126736111
+    }
+   },
+   "learned_tau_by_refresh": {
+    "1": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "2": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "4": [
+     0.525635548188012,
+     0.6107013790800847,
+     0.6749294037880015
+    ],
+    "8": [
+     2.0109601381069147,
+     2.3364023492142096,
+     2.5821239292751703
+    ]
+   }
+  },
+  "12": {
+   "full": {
+    "acc": 0.888634982638889,
+    "reads": 11.999375,
+    "stale": 0.10842347112986209,
+    "theta": 0.2789640426635742
+   },
+   "rows": [
+    {
+     "layer": "local",
+     "condition": "one shared recovery time, tau = 3",
+     "acc": 0.8743579101562501,
+     "reads": 11.981361111111111,
+     "stale": 0.1204196796412947,
+     "d_vs_full": -1.4277072482638893,
+     "sem": 0.04929747313106892
+    },
+    {
+     "layer": "local",
+     "condition": "one shared recovery time, the learned median (0.50)",
+     "acc": 0.8844835069444444,
+     "reads": 12.058333333333334,
+     "stale": 0.2913752591568763,
+     "d_vs_full": -0.4151475694444435,
+     "sem": 0.04838448105796947
+    },
+    {
+     "layer": "local",
+     "condition": "learned recovery times shuffled across units",
+     "acc": 0.8810563151041667,
+     "reads": 11.971652777777777,
+     "stale": 0.24405801204001581,
+     "d_vs_full": -0.7578667534722222,
+     "sem": 0.05601165774044802
+    },
+    {
+     "layer": "local",
+     "condition": "no fatigue at all (G = 0)",
+     "acc": 0.8631960720486113,
+     "reads": 12.020847222222223,
+     "stale": 0.5255383875928509,
+     "d_vs_full": -2.5438910590277772,
+     "sem": 0.09109174845034988
+    },
+    {
+     "layer": "local",
+     "condition": "reference: learned, and never reads a stale sample",
+     "acc": 0.8958382161458335,
+     "reads": 11.989444444444445,
+     "stale": 0.0,
+     "d_vs_full": 0.7203233506944448,
+     "sem": 0.05060748549282033
+    },
+    {
+     "layer": "lateral",
+     "condition": "no lateral links",
+     "acc": 0.83541259765625,
+     "reads": 12.0535,
+     "stale": 0.09854445227988182,
+     "d_vs_full": -5.322238498263888,
+     "sem": 0.09886379836341407
+    },
+    {
+     "layer": "lateral",
+     "condition": "same number of links, to random units",
+     "acc": 0.8734616427951388,
+     "reads": 11.933930555555555,
+     "stale": 0.10965000587726638,
+     "d_vs_full": -1.5173339843750009,
+     "sem": 0.03353349629024561
+    },
+    {
+     "layer": "global",
+     "condition": "no global signal (fixed threshold)",
+     "acc": 0.8863902452256944,
+     "reads": 11.987,
+     "stale": 0.11116325092924742,
+     "d_vs_full": -0.22447374131944475,
+     "sem": 0.048369439075828476
+    },
+    {
+     "layer": "global",
+     "condition": "same signal, shifted by half a storm cycle",
+     "acc": 0.8747469075520833,
+     "reads": 12.004527777777778,
+     "stale": 0.10944481596064448,
+     "d_vs_full": -1.3888075086805554,
+     "sem": 0.04681500724979448
+    },
+    {
+     "layer": "global",
+     "condition": "sign flipped (surprise calms)",
+     "acc": 0.8749286566840278,
+     "reads": 12.05261111111111,
+     "stale": 0.1088364900182994,
+     "d_vs_full": -1.3706325954861107,
+     "sem": 0.058686621235534135
+    },
+    {
+     "layer": "global",
+     "condition": "signal turns fatigue weight G instead",
+     "acc": 0.8856825086805555,
+     "reads": 12.054083333333333,
+     "stale": 0.11289973199492104,
+     "d_vs_full": -0.29524739583333354,
+     "sem": 0.03268705976018376
+    },
+    {
+     "layer": "global",
+     "condition": "signal turns belief leak instead",
+     "acc": 0.8861265733506944,
+     "reads": 11.981291666666667,
+     "stale": 0.11113506821398639,
+     "d_vs_full": -0.2508409288194439,
+     "sem": 0.037242070744056714
+    }
+   ],
+   "phase_split": {
+    "full": {
+     "reads_calm": 7.472013888888888,
+     "reads_storm": 16.764791666666664,
+     "acc_calm": 0.9569818793402778,
+     "acc_storm": 0.8202880859375
+    },
+    "no global signal": {
+     "reads_calm": 9.526527777777778,
+     "reads_storm": 14.611909722222222,
+     "acc_calm": 0.9570675998263889,
+     "acc_storm": 0.815712890625
+    }
+   },
+   "learned_tau_by_refresh": {
+    "1": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "2": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "4": [
+     0.7095337742966283,
+     0.8666265089336969,
+     1.0068763537352374
+    ],
+    "8": [
+     3.4855027281848447,
+     3.85207625006322,
+     4.257202645779767
+    ]
+   }
+  },
+  "20": {
+   "full": {
+    "acc": 0.8851136610243057,
+    "reads": 19.99395833333333,
+    "stale": 0.09700986061761713,
+    "theta": 0.07080745697021484
+   },
+   "rows": [
+    {
+     "layer": "local",
+     "condition": "one shared recovery time, tau = 3",
+     "acc": 0.8860215928819444,
+     "reads": 20.00025,
+     "stale": 0.24052060460355357,
+     "d_vs_full": 0.09079318576388912,
+     "sem": 0.03326788339688494
+    },
+    {
+     "layer": "local",
+     "condition": "one shared recovery time, the learned median (0.76)",
+     "acc": 0.8898895941840278,
+     "reads": 19.94459722222222,
+     "stale": 0.26618807237549014,
+     "d_vs_full": 0.4775933159722227,
+     "sem": 0.03869477279380201
+    },
+    {
+     "layer": "local",
+     "condition": "learned recovery times shuffled across units",
+     "acc": 0.8775965711805555,
+     "reads": 19.996583333333334,
+     "stale": 0.26200587044731255,
+     "d_vs_full": -0.7517089843749997,
+     "sem": 0.04418874937510112
+    },
+    {
+     "layer": "local",
+     "condition": "no fatigue at all (G = 0)",
+     "acc": 0.8893055555555556,
+     "reads": 19.955333333333332,
+     "stale": 0.5659890421942337,
+     "d_vs_full": 0.41918945312500044,
+     "sem": 0.07535285639900628
+    },
+    {
+     "layer": "local",
+     "condition": "reference: learned, and never reads a stale sample",
+     "acc": 0.8897455512152778,
+     "reads": 20.001291666666667,
+     "stale": 0.0,
+     "d_vs_full": 0.4631890190972219,
+     "sem": 0.02774179992013457
+    },
+    {
+     "layer": "lateral",
+     "condition": "no lateral links",
+     "acc": 0.8475512695312499,
+     "reads": 20.032888888888888,
+     "stale": 0.08999783689044683,
+     "d_vs_full": -3.756239149305555,
+     "sem": 0.06862655854467307
+    },
+    {
+     "layer": "lateral",
+     "condition": "same number of links, to random units",
+     "acc": 0.8724997287326389,
+     "reads": 19.998,
+     "stale": 0.09654437665988821,
+     "d_vs_full": -1.2613932291666667,
+     "sem": 0.032831165149427924
+    },
+    {
+     "layer": "global",
+     "condition": "no global signal (fixed threshold)",
+     "acc": 0.8848272026909721,
+     "reads": 19.99875,
+     "stale": 0.09721093679466078,
+     "d_vs_full": -0.028645833333333648,
+     "sem": 0.02033534075289111
+    },
+    {
+     "layer": "global",
+     "condition": "same signal, shifted by half a storm cycle",
+     "acc": 0.8843326822916667,
+     "reads": 19.999097222222222,
+     "stale": 0.096830759721793,
+     "d_vs_full": -0.07809787326388863,
+     "sem": 0.02098600603831044
+    },
+    {
+     "layer": "global",
+     "condition": "sign flipped (surprise calms)",
+     "acc": 0.8844194878472221,
+     "reads": 19.998180555555557,
+     "stale": 0.09704910655066537,
+     "d_vs_full": -0.06941731770833404,
+     "sem": 0.023293884966210224
+    },
+    {
+     "layer": "global",
+     "condition": "signal turns fatigue weight G instead",
+     "acc": 0.8848388671874999,
+     "reads": 20.00025,
+     "stale": 0.09673351305330906,
+     "d_vs_full": -0.027479383680555542,
+     "sem": 0.02462930913891265
+    },
+    {
+     "layer": "global",
+     "condition": "signal turns belief leak instead",
+     "acc": 0.8840825737847222,
+     "reads": 20.004319444444445,
+     "stale": 0.09719567510072477,
+     "d_vs_full": -0.103108723958333,
+     "sem": 0.02270911908684907
+    }
+   ],
+   "phase_split": {
+    "full": {
+     "reads_calm": 19.355243055555558,
+     "reads_storm": 21.17798611111111,
+     "acc_calm": 0.9420176866319444,
+     "acc_storm": 0.8282096354166667
+    },
+    "no global signal": {
+     "reads_calm": 19.66326388888889,
+     "reads_storm": 20.783888888888885,
+     "acc_calm": 0.9417664930555555,
+     "acc_storm": 0.8278879123263888
+    }
+   },
+   "learned_tau_by_refresh": {
+    "1": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "2": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "4": [
+     1.1036383235143201,
+     1.2197089792217946,
+     1.4170996582230393
+    ],
+    "8": [
+     4.9461638121003855,
+     5.466356401171528,
+     6.04125812241143
+    ]
+   }
+  }
+ }
+}

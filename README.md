@@ -9,7 +9,7 @@ Antti, Nov 30 2026, lying down half-listening to Robert Sapolsky after a morning
 
 Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter) and models layer-1 circuitry. Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it (E2). E3 puts Astra's layer-1 circuit into this thinker.
 
-Live page: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side).
+Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop).
 
 *Do not hype. Do not lie. Just show.* This is a toy. It measures **access**: what gets to shape the next thought. It says nothing about why any of it would feel like something.
 
@@ -276,6 +276,57 @@ python transformer/qwen_list_recall.py --model Qwen/Qwen2.5-0.5B-Instruct --n 20
 python transformer/qwen_list_recall.py --model Qwen/Qwen3-1.7B --n 40 60 80
 ```
 
+## E7 · A sheet of seesaws: local pace, lateral doubt, one global knob
+
+Antti, after Astra's PULSE results: *huge quantities of these things communicating with each other. The seesaw, the motion, pulsing, itself becoming a layer with properties both local and global, influenced by something as basic as fatigue. A knob that has influence over the rest.* Astra's feedback experiment had also left a sharp point: being uncertain and another look helping are different judgments. A fatigue recovery time is implicitly a guess about **how fast a source has something new**. So the local property to learn is a recovery time per unit.
+
+**Live, in a loop: https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html** (switch each layer off and watch the score; the budget is held fixed).
+
+`gating/pulse_sheet.py`, `experiments/pulse_sheet.py`, `results/pulse_sheet.json`.
+
+**The world.** 64 sources on a ring. Each hides a state ±1. Events flip a contiguous stretch of 3–9 sources, so neighbours change together. Calm (0.02 events per tick) and storm (0.35) alternate every 300 ticks. Each source shows a noisy sample (σ = 1.2) that is redrawn only every 1, 2, 4 or 8 ticks; looking in between shows the same sample again. The reader is never told the refresh intervals or the phase.
+
+**The sheet.** One seesaw unit per source. Its drive is its uncertainty minus G × its own fatigue; it reads its source when the drive crosses a threshold. A read sets fatigue to 1, and fatigue recovers with the unit's own time constant τ. Three layers on top:
+
+- **local:** τ learns from reads alone. A read that shows nothing new lengthens it; a fresh read shortens it a little (equilibrium: about a quarter of reads stale).
+- **lateral:** a surprising fresh read loosens the beliefs of the four ring neighbours. They become unsure, so they look next. Doubt spreads, and a wave of checking runs along a flipped stretch until reads stop surprising.
+- **global:** one number, arousal, follows the recent surprise per fresh read and lowers every unit's threshold.
+
+**Every condition reads exactly as many sources per tick as the full sheet** (a bisection on the base threshold), on the same 24 precomputed worlds. So no condition wins by looking more; what differs is where and when the sheet looks. Paired differences, mean ± SEM over worlds, at three budgets (reads per tick out of 64):
+
+| layer | condition | 6 reads | 12 reads | 20 reads |
+|---|---|---|---|---|
+| | **full sheet** (accuracy of beliefs) | **85.4%** | **88.9%** | **88.5%** |
+| local | one shared recovery time, τ = 3 | −0.13 ± 0.09 | −1.43 ± 0.05 | +0.09 ± 0.03 |
+| local | one shared recovery time = the learned median | −1.20 ± 0.11 | −0.42 ± 0.05 | +0.48 ± 0.04 |
+| local | **the learned τs shuffled across units** | **−0.99 ± 0.11** | **−0.76 ± 0.06** | **−0.75 ± 0.04** |
+| local | no fatigue at all | −4.60 ± 0.17 | −2.54 ± 0.09 | +0.42 ± 0.08 |
+| local | reference: learned, and never reads a stale sample | +1.28 ± 0.12 | +0.72 ± 0.05 | +0.46 ± 0.03 |
+| lateral | **no lateral links** | **−5.68 ± 0.18** | **−5.32 ± 0.10** | **−3.76 ± 0.07** |
+| lateral | same number of links, to random units | −1.86 ± 0.12 | −1.52 ± 0.03 | −1.26 ± 0.03 |
+| global | no arousal (fixed threshold) | −0.14 ± 0.11 | −0.22 ± 0.05 | −0.03 ± 0.02 |
+| global | **same arousal signal, shifted by half a storm cycle** | **−0.87 ± 0.09** | **−1.39 ± 0.05** | −0.08 ± 0.02 |
+| global | sign flipped (surprise calms) | −0.73 ± 0.10 | −1.37 ± 0.06 | −0.07 ± 0.02 |
+| global | arousal turns the fatigue weight G instead | −0.13 ± 0.09 | −0.30 ± 0.03 | −0.03 ± 0.02 |
+| global | arousal turns the belief leak instead | −0.01 ± 0.09 | −0.25 ± 0.04 | −0.10 ± 0.02 |
+
+Learned recovery times (median, 12 reads per tick) for sources that refresh every 1 / 2 / 4 / 8 ticks: 0.5 / 0.5 / 0.87 / 3.85. The order is right; the values are not the intervals themselves, because they set the drive together with G and the uncertainty.
+
+![E7 raster](results/pulse_sheet.png)
+
+*Seed 0 across a calm→storm boundary. Top: the hidden world. Then the sheet's belief. Then every read (red) and the fatigue it leaves (grey). Bottom: reads per tick and arousal. In calm the sheet goes nearly silent; in the storm it pulses densely, with reads clustering on the stretches that just flipped.*
+
+- **Fatigue earns its keep when looking is scarce.** Without it, 45–57% of reads see nothing new and accuracy drops 4.6 points at 6 reads per tick. With plenty of looking (20 per tick) it no longer helps: wasting reads costs little.
+- **Each unit's pace has to sit in the right place.** Shuffling the learned recovery times keeps the exact same collection of values and loses 0.75–1 point at every budget. That is Astra's wave result again, now in a sheet: the history matters by *where* it sits. At low budget a single well-chosen shared τ can do as well, so what the learning buys is getting there without being told.
+- **The lateral layer is the biggest lever.** Without doubt spreading to neighbours, accuracy drops 4–6 points. Wiring the same number of links to random units recovers most of it but stays 1.3–1.9 points short, so the topology matters: neighbours share fate in this world, and the wave of checking follows the shape of the event. This is the "communicating to each other" part, and here it does the most work.
+- **The global knob is a real tempo knob, and almost worthless for accuracy.** With arousal on, the sheet reads 7.5 sources per tick in calm and 16.8 in storms (vs 9.5 and 14.6 without it, 12 per tick on average). Accuracy barely moves: +0.2 points at 12 reads, nothing at 6 or 20. The sheet already speeds up in storms on its own, because surprise spreads doubt and doubt drives looking.
+- **But a mistimed global knob hurts.** The same arousal signal shifted by half a storm cycle (same values, wrong moments) costs 0.9–1.4 points; flipped, the same. So a global signal has to be locked to what is happening now. When it is, it adds little here; when it isn't, it does damage.
+- **Which knob the global signal turns hardly matters here.** Threshold, fatigue weight or belief leak: all within a few tenths.
+
+So in this sheet the work is done by the **local** and **lateral** layers: each unit pacing itself to its source, and surprise travelling sideways as doubt. The global "more or less" sets the tempo you can see, and only needs to be on time. A world whose storms the local layers can't detect on their own (spread-out changes with no neighbours to share them) is where a global signal would have something to win.
+
+One open oddity: the full sheet is slightly worse at 20 reads per tick (88.5%) than at 12 (88.9%). More reads mean more noise-driven surprises, and each one loosens four neighbours' beliefs. A doubt signal that grows with confidence in the surprise would be the fix to try.
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -309,7 +360,7 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified, weak | circular (axial) wiring: same chance of clean travel, ~10% faster; the annulus geometry makes this a weak test |
 | verified | one global gain on each concept's own fatigue: veto 55% → 71%, boost 57% → 79%, flow 8% → 22%; plateaus from G ≈ 2 |
 | verified, negative | the stall-raises-gain loop doesn't beat a fixed gain of the same average; the flipped-sign loop is clearly worse |
-| open | a task where the right amount of fatigue varies, so an adaptive gain has something to win |
+| open → tested (E7) | a task where the right amount of fatigue varies: in a calm/storm world, arousal changes the tempo strongly (7.5 → 16.8 reads per tick) but adds ≤ 0.2 points at matched budget |
 | verified, tiny model only | attention-level fatigue causes repetition in the tiny trained Qwen2 (99% → 6% exact at N=8 with G=1) |
 | verified, one event (Antti's run) | in Qwen2.5-0.5B, attention fatigue at G=2–4 breaks the one runaway loop at N=60 (87 of the 94 duplicates); G=8 doesn't |
 | anecdote (one list) | on Qwen the stall-driven loop leaves good lists alone and breaks the runaway one; the flipped loop doesn't |
@@ -317,6 +368,11 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified (replication) | output-level fatigue (frequency penalty, same global gain) removes repetition and raises coverage 46% → 63% at N=24 |
 | verified, negative | neither kind recovers forgotten items beyond the trained length; the loop doesn't beat a high constant |
 | not yet run | fair (prefix-safe, any-format) output fatigue on Qwen; a test where returning is sometimes correct (Sol, in progress) |
+| verified (E7) | at matched reads, no fatigue costs 4.6 points at low budget (45% of reads stale); the advantage disappears with plenty of looking |
+| verified (E7) | learned per-unit recovery times shuffled across units: same values, wrong places, −0.75 to −1.0 points at every budget |
+| verified (E7) | lateral doubt between ring neighbours: the largest lever (4–6 points); random links of the same number recover most but stay 1.3–1.9 short |
+| verified, negative (E7) | the global arousal signal adds ≤ 0.2 points; shifted in time or flipped, it costs up to 1.4 |
+| open (E7) | the full sheet is slightly worse at 20 than at 12 reads per tick: noise-driven doubt |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -329,7 +385,8 @@ python experiments/run.py --quick   # ~10 s
 python experiments/layer1.py        # E3, ~45 s
 python experiments/wave.py          # E4, ~15 s (needs matplotlib)
 python experiments/fatigue_gain.py  # E5, ~30 s
+python experiments/pulse_sheet.py   # E7, ~5 min (--quick ~1 min), needs matplotlib for the figure
 python transformer/tiny_list_recall.py   # E6, trains a tiny Qwen2 on CPU (~3 min) or loads the checkpoint; needs torch + transformers
 ```
 
-`gating/thinker.py` is the model, `experiments/run.py` every number above, `index.html` the live twins (the JS port of the same model; numbers above come from Python).
+`gating/thinker.py` is the model, `experiments/run.py` every number above, `index.html` the live twins (the JS port of the same model; numbers above come from Python). `gating/pulse_sheet.py` is E7's sheet; `sheet.html` runs it live in a loop (a JS port with a slow controller holding the reads per tick at the chosen budget).
