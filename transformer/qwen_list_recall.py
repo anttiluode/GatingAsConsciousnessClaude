@@ -129,7 +129,8 @@ def run(model, tok, items, cond, max_new):
             counts[t] = counts.get(t, 0) + 1
         text[0] += tok.decode([t])
         words = parse(text[0])
-        complete = words[:-1] if not text[0].endswith("\n") else words
+        # a word is complete once any non-letter follows it (newline, comma, space...), so comma lists don't lag
+        complete = words if (text[0] and not text[0][-1].isalpha()) else words[:-1]
         while n_words[0] < len(complete):          # a word was just finished
             w = complete[n_words[0]]
             n_words[0] += 1
