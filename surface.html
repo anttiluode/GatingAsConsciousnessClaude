@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface Qwen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3efe6;--ink:#1c1a17;--muted:#6d665b;--panel:#e9e3d6;--rule:#d4cab6;--a:#c8553d;--b:#2f7f86;--user:#c8553d;--model:#2f6f9e;--tile:#fbf8f1}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#191816;--ink:#eee7d9;--muted:#a39a8a;--panel:#23201c;--rule:#3a352d;--a:#ff7a5c;--b:#4fb3bb;--user:#ff7a5c;--model:#5aa2d6;--tile:#2c2925}}
+:root[data-theme="dark"]{--paper:#191816;--ink:#eee7d9;--muted:#a39a8a;--panel:#23201c;--rule:#3a352d;--a:#ff7a5c;--b:#4fb3bb;--user:#ff7a5c;--model:#5aa2d6;--tile:#2c2925}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14.5px/1.55 "IBM Plex Mono",ui-monospace,monospace}
+header,main,footer{max-width:1280px;margin:0 auto;padding:0 24px}
+header{padding-top:22px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:29px;margin:0 0 4px}
+.sub{color:var(--muted);max-width:920px;margin:0 0 12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-bottom:20px}
+@media(max-width:920px){main{grid-template-columns:1fr;padding:0 16px}header,footer{padding-left:16px;padding-right:16px}}
+.board{background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden;align-self:start}
+#cv{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#log{border-top:1px solid var(--rule);max-height:360px;overflow:auto;padding:10px 14px;font-size:13.5px}
+.turn{margin:0 0 10px}.turn b{font-weight:500;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.turn.user b{color:var(--user)}.turn.model b{color:var(--model)}.turn.auto b{color:var(--muted)}
+.turn div{white-space:pre-wrap}
+.ask{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--rule)}
+.ask textarea{flex:1;font:inherit;font-size:13.5px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;min-height:44px;resize:vertical}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:16px;margin:0 0 8px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+select,input[type=range],input[type=text]{font:inherit;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;max-width:190px}
+input[type=text]{max-width:none;width:100%}
+input[type=range]{width:140px;padding:0;accent-color:var(--b)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-size:13px;background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:6px 11px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.row span:nth-child(odd){color:var(--muted)}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+#status{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:1.4em}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+footer{color:var(--muted);font-size:12.5px;padding-bottom:28px}
+a{color:inherit}code{font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Surface Qwen</h1>
+  <p class="sub">Qwen2.5-0.5B running in your browser with a sheet of seesaws on its attention. Every line of the conversation is a tile. Each time Qwen writes a token, the tiles it attends to light up and tire; tired tiles are heard less in every layer. Each tile learns its own recovery time from whether Qwen is repeating itself while leaning on it, and tiles attended together become linked. Nothing here is a prompt trick: the surface is an input of the model graph itself.</p>
+</header>
+<main>
+  <div class="board">
+    <canvas id="cv" width="1280" height="720" aria-label="The context as a surface of tiles"></canvas>
+    <div id="log"></div>
+    <div class="ask"><textarea id="msg" placeholder="Say something to Qwen…"></textarea><button id="send" disabled>Send</button></div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>Model</h2>
+      <label style="display:block">Folder URL (from <code>surface/export_onnx.py --q4</code>)
+        <input type="text" id="url" placeholder="https://huggingface.co/…/resolve/main/"></label>
+      <div class="btns"><button id="loadUrl">Load from URL</button><button class="ghost" id="pick">Load files from disk…</button></div>
+      <input type="file" id="files" multiple style="display:none">
+      <div id="status">Not loaded. Pick the exported folder's files: model_q4.onnx, model_q4.onnx.data, tokenizer.json, tokenizer_config.json, surface_model.json.</div>
+    </div>
+    <div class="card">
+      <h2>Surface</h2>
+      <label>Mode <select id="mode">
+        <option value="self" selected>self-paced</option>
+        <option value="fixed">fixed fatigue</option>
+        <option value="off">off (plain Qwen)</option>
+      </select></label>
+      <label>Fatigue weight G <input type="range" id="G" min="0" max="6" step="0.25" value="2"></label>
+      <label>Layers <select id="layers"><option value="all" selected>all</option><option value="upper">upper half (apical-like)</option></select></label>
+      <label>Temperature <input type="range" id="temp" min="0" max="1.2" step="0.05" value="0"></label>
+      <label>Tokens per turn <input type="range" id="maxtok" min="32" max="400" step="8" value="160"></label>
+      <label>Keep thinking on its own <input type="checkbox" id="keep"></label>
+      <div class="btns"><button class="ghost" id="stop" disabled>Stop</button><button class="ghost" id="reset" disabled>Reset context</button></div>
+    </div>
+    <div class="card">
+      <h2>Now</h2>
+      <div class="row">
+        <span>context tokens</span><b id="ktok">–</b>
+        <span>G (how much fatigue counts)</span><b id="gnow">–</b>
+        <span>repeating, recent</span><b id="rep">–</b>
+        <span>tiles</span><b id="nt">–</b>
+        <span>speed</span><b id="spd">–</b>
+        <span>runs on</span><b id="ep">–</b>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Reading the surface</h2>
+      <p class="note" style="margin:0"><span class="sw" style="background:var(--user)"></span>your lines <span class="sw" style="background:var(--model)"></span>Qwen's lines<br>bright fill: attention right now · dark: fatigue (heard less) · teal edge: opened by a linked tile · bar: learned recovery time · faint lines: Hebbian links</p>
+    </div>
+  </aside>
+</main>
+<footer>The field is <code>surface/field.js</code>, a line-for-line port of <code>surface/field.py</code>; the model graph comes from <code>surface/export_onnx.py</code>. <a href="https://github.com/anttiluode/GatingAsConsciousnessClaude">github.com/anttiluode/GatingAsConsciousnessClaude</a> · <a href="sheet.html">E7 sheet</a> · <a href="index.html">gating twins</a></footer>
+<script type="module">
+import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.bundle.min.mjs';
+import { Tokenizer } from 'https://cdn.jsdelivr.net/npm/@huggingface/tokenizers@0.2.0/dist/tokenizers.min.mjs';
+import { SurfaceField } from './surface/field.js';
+
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const status = t => { $('status').textContent = t; };
+const SYSTEM = 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.';
+const AUTO = 'Go on. Say something you have not said yet.';
+const MAX_CTX = 3000;
+
+let session = null, tok = null, meta = null, ep = 'wasm';
+let field = null, pk = null, pv = null, past = 0, pending = null;
+let busy = false, stopFlag = false, stopIds = new Set();
+
+// ---------------------------------------------------------------- loading
+async function fetchBytes(url, label) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
+  const total = +r.headers.get('content-length') || 0;
+  const reader = r.body.getReader(); const parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); got += value.length;
+    status(`Downloading ${label}: ${(got / 2 ** 20).toFixed(0)}${total ? ' / ' + (total / 2 ** 20).toFixed(0) : ''} MB`);
+  }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+async function build(files) {   // files: name -> async () => Uint8Array
+  const has = n => n in files;
+  meta = has('surface_model.json') ? JSON.parse(new TextDecoder().decode(await files['surface_model.json']())) : null;
+  const name = has('model_q4.onnx') ? 'model_q4.onnx' : 'model.onnx';
+  if (!has(name)) throw new Error('no model_q4.onnx or model.onnx among the files');
+  const modelBytes = await files[name]();
+  const ext = has(name + '.data') ? [{ path: name + '.data', data: await files[name + '.data']() }] : [];
+  let tj, tc;
+  if (has('tokenizer.json')) {
+    tj = JSON.parse(new TextDecoder().decode(await files['tokenizer.json']()));
+    tc = has('tokenizer_config.json') ? JSON.parse(new TextDecoder().decode(await files['tokenizer_config.json']())) : {};
+  } else {
+    status('Fetching the Qwen tokenizer from Hugging Face…');
+    const base = 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/resolve/main/';
+    tj = await (await fetch(base + 'tokenizer.json')).json();
+    tc = await (await fetch(base + 'tokenizer_config.json')).json();
+  }
+  tok = new Tokenizer(tj, tc);
+  status('Starting the model…');
+  ep = ('gpu' in navigator) ? 'webgpu' : 'wasm';
+  const opts = { executionProviders: [ep], externalData: ext };
+  if (ep === 'webgpu') opts.preferredOutputLocation = { keys: 'gpu-buffer', values: 'gpu-buffer' };
+  try { session = await ort.InferenceSession.create(modelBytes, opts); }
+  catch (e) {
+    if (ep !== 'webgpu') throw e;
+    ep = 'wasm'; status('WebGPU failed (' + e.message + '); falling back to CPU (slow)…');
+    session = await ort.InferenceSession.create(modelBytes, { executionProviders: ['wasm'], externalData: ext });
+  }
+  if (!meta) throw new Error('surface_model.json missing');
+  stopIds = new Set(['<|im_end|>', '<|endoftext|>'].flatMap(s => enc(s)).filter(x => x !== undefined));
+  $('ep').textContent = ep === 'webgpu' ? 'WebGPU' : 'CPU (wasm)';
+  resetContext();
+  status(`Ready: ${meta.model}, ${meta.n_layers} layers.`);
+  $('send').disabled = false; $('reset').disabled = false;
+}
+
+$('loadUrl').onclick = async () => {
+  let base = $('url').value.trim(); if (!base) return;
+  if (!base.endsWith('/')) base += '/';
+  const names = ['surface_model.json', 'model_q4.onnx', 'model_q4.onnx.data', 'tokenizer.json', 'tokenizer_config.json'];
+  const files = {};
+  for (const n of names) files[n] = () => fetchBytes(base + n, n);
+  try { await build(files); } catch (e) { status('Load failed: ' + e.message); }
+};
+$('pick').onclick = () => $('files').click();
+$('files').onchange = async e => {
+  const files = {};
+  for (const f of e.target.files) files[f.name] = async () => new Uint8Array(await f.arrayBuffer());
+  try { await build(files); } catch (err) { status('Load failed: ' + err.message); }
+};
+
+// ---------------------------------------------------------------- the model with its surface
+const enc = s => tok.encode(s, { add_special_tokens: false }).ids;
+const dec = ids => (ids && ids.length) ? tok.decode(ids, { skip_special_tokens: true }) : '';
+
+function resetContext() {
+  if (pk && pk.dispose) { pk.dispose(); pv.dispose(); }
+  const L = meta.n_layers, nkv = meta.n_kv_heads, hd = meta.head_dim;
+  pk = new ort.Tensor('float32', new Float32Array(0), [L, nkv, 0, hd]);
+  pv = new ort.Tensor('float32', new Float32Array(0), [L, nkv, 0, hd]);
+  past = 0;
+  field = new SurfaceField($('mode').value, { G: +$('G').value, layers: $('layers').value });
+  field.addSegment(enc('<|im_start|>system\n' + SYSTEM + '<|im_end|>\n'), 'tmpl', false);
+  pending = [];
+  $('log').innerHTML = '';
+}
+
+async function forward(ids) {
+  const L = meta.n_layers, K = past + ids.length;
+  const surf = field.surface(K, L);
+  const feeds = {
+    input_ids: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
+    past_keys: pk, past_values: pv,
+    surface: new ort.Tensor('float32', surf, [L, K]),
+  };
+  const out = await session.run(feeds);
+  if (pk.dispose && past > 0) { pk.dispose(); pv.dispose(); }
+  pk = out.keys; pv = out.values; past = K;
+  return { logits: out.logits.data, received: out.received.data };
+}
+
+function pick(logits) {
+  const T = +$('temp').value;
+  let best = 0; for (let i = 1; i < logits.length; i++) if (logits[i] > logits[best]) best = i;
+  if (T <= 0) return best;
+  const idx = Array.from(logits.keys()).sort((a, b) => logits[b] - logits[a]).slice(0, 40);
+  const w = idx.map(i => Math.exp((logits[i] - logits[best]) / T)); const s = w.reduce((a, b) => a + b, 0);
+  let r = Math.random() * s; for (let j = 0; j < idx.length; j++) { r -= w[j]; if (r <= 0) return idx[j]; }
+  return best;
+}
+
+function sentences(text) {
+  return text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+}
+
+async function turn(text, role) {
+  if (busy) return; busy = true; stopFlag = false;
+  $('send').disabled = true; $('stop').disabled = false;
+  addTurn(role === 'auto' ? 'auto' : 'user', text);
+  // the template pieces are protected units; each sentence of the message is a content unit
+  const segs = [[enc('<|im_start|>user\n'), 'tmpl', false]];
+  const ss = sentences(text);
+  ss.forEach((s, i) => segs.push([enc(s + (i < ss.length - 1 ? ' ' : '')), role === 'auto' ? 'auto' : 'user', role !== 'auto']));
+  segs.push([enc('<|im_end|>\n<|im_start|>assistant\n'), 'tmpl', false]);
+  let ids = pending.slice();
+  for (const [t, r, c] of segs) { field.addSegment(t, r, c); ids = ids.concat(t); }
+  field.openWriting();
+  const box = addTurn('model', '');
+  const made = [];
+  const maxTok = +$('maxtok').value;
+  try {
+    for (let step = 0; step < maxTok && !stopFlag; step++) {
+      if (past + ids.length > MAX_CTX) { box.textContent += '\n[context full — reset to continue]'; stopFlag = true; break; }
+      const t0 = performance.now();
+      const { logits, received } = await forward(ids);
+      const nxt = pick(logits);
+      if (dec([nxt]).includes('\n')) field.breakIds.add(nxt);
+      field.p.G = +$('G').value; field.p.layers = $('layers').value; field.mode = $('mode').value;
+      field.observe(received, nxt);
+      $('spd').textContent = (1000 / (performance.now() - t0)).toFixed(1) + ' tok/s';
+      if (stopIds.has(nxt)) { pending = [nxt].concat(enc('\n')); field.closeWriting(); field.addSegment(enc('\n'), 'tmpl', false); break; }
+      made.push(nxt); ids = [nxt];
+      box.textContent = dec(made);
+      pending = [];
+      draw(); stats();
+      await new Promise(r => setTimeout(r, 0));
+    }
+    if (pending.length === 0 && made.length) {
+      // cut off mid-turn: the last token is already on the surface but not yet fed to the
+      // model, so feed it next time together with a closing tag
+      const close = enc('<|im_end|>\n');
+      pending = [made[made.length - 1]].concat(close);
+      field.closeWriting(); field.addSegment(close, 'tmpl', false);
+    }
+  } catch (e) { box.textContent += '\n[error: ' + e.message + ']'; console.error(e); }
+  busy = false; $('send').disabled = false; $('stop').disabled = true;
+  draw(); stats();
+  if ($('keep').checked && !stopFlag && past < MAX_CTX - 200) setTimeout(() => turn(AUTO, 'auto'), 700);
+}
+
+$('send').onclick = () => { const t = $('msg').value.trim(); if (t) { $('msg').value = ''; turn(t, 'user'); } };
+$('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('send').click(); } });
+$('stop').onclick = () => { stopFlag = true; $('keep').checked = false; };
+$('reset').onclick = () => { if (!busy) { resetContext(); draw(); stats(); } };
+
+function addTurn(kind, text) {
+  const d = document.createElement('div'); d.className = 'turn ' + kind;
+  d.innerHTML = `<b>${kind === 'model' ? 'Qwen' : kind === 'auto' ? 'loop' : 'you'}</b><div></div>`;
+  d.lastChild.textContent = text; $('log').appendChild(d); $('log').scrollTop = 1e9;
+  return d.lastChild;
+}
+
+function stats() {
+  if (!field) return;
+  $('ktok').textContent = past;
+  $('gnow').textContent = field.G.toFixed(2);
+  $('rep').textContent = (100 * field.rep).toFixed(0) + '%';
+  $('nt').textContent = field.units.filter(u => u.content).length;
+}
+
+// ---------------------------------------------------------------- drawing the surface
+const cv = $('cv'), cx = cv.getContext('2d');
+function mix(hex, a) {
+  const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+function draw() {
+  const W = cv.width, H = cv.height;
+  cx.clearRect(0, 0, W, H);
+  if (!field) return;
+  const tiles = [];
+  field.units.forEach((U, u) => { if (U.content || u === field.cur) tiles.push(u); });
+  const shown = tiles.slice(-120);
+  const cols = 8, gap = 10, tw = (W - gap * (cols + 1)) / cols;
+  const rows = Math.max(1, Math.ceil(shown.length / cols)), th = Math.min(74, (H - gap * (rows + 1)) / rows);
+  const pos = {};
+  const ink = css('--ink'), muted = css('--muted'), user = css('--user'), model = css('--model'), tile = css('--tile'), a = css('--a'), b = css('--b');
+  shown.forEach((u, i) => { const x = gap + (i % cols) * (tw + gap), y = gap + Math.floor(i / cols) * (th + gap); pos[u] = [x, y]; });
+  // Hebbian links
+  const links = [...field.hebb.entries()].sort((p, q) => q[1] - p[1]).slice(0, 60);
+  const wmax = links.length ? links[0][1] : 1;
+  for (const [key, w] of links) {
+    const [p, q] = key.split(',').map(Number); if (!(p in pos) || !(q in pos)) continue;
+    cx.strokeStyle = mix(b, 0.15 + 0.5 * w / wmax); cx.lineWidth = 1.5;
+    cx.beginPath(); cx.moveTo(pos[p][0] + tw / 2, pos[p][1] + th / 2); cx.lineTo(pos[q][0] + tw / 2, pos[q][1] + th / 2); cx.stroke();
+  }
+  for (const u of shown) {
+    const U = field.units[u], [x, y] = pos[u];
+    const col = U.role === 'user' ? user : U.role === 'auto' ? muted : model;
+    cx.fillStyle = tile; rr(x, y, tw, th, 6); cx.fill();
+    cx.fillStyle = mix(ink, Math.min(0.6, U.f / 4)); rr(x, y, tw, th, 6); cx.fill();
+    if (U.m > 0.05) { cx.fillStyle = mix(a, Math.min(0.75, U.m / 2.5)); rr(x, y, tw, th, 6); cx.fill(); }
+    cx.lineWidth = U.lat > 0.05 ? 3 : 1.5; cx.strokeStyle = U.lat > 0.05 ? mix(b, Math.min(1, 0.4 + U.lat)) : mix(col, 0.8);
+    if (u === field.cur) { cx.setLineDash([5, 4]); }
+    rr(x, y, tw, th, 6); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = ink; cx.font = '13px "IBM Plex Mono", monospace'; cx.textAlign = 'left';
+    const label = dec(U.ids).replace(/\s+/g, ' ').trim();
+    wrap(label, x + 7, y + 17, tw - 14, 15, Math.max(1, Math.floor((th - 18) / 15)));
+    const bl = Math.log(U.tau / field.p.tau_lo) / Math.log(field.p.tau_hi / field.p.tau_lo);
+    cx.fillStyle = mix(col, 0.9); cx.fillRect(x + 6, y + th - 6, Math.max(2, (tw - 12) * bl), 3);
+  }
+  if (!shown.length) { cx.fillStyle = muted; cx.font = '18px "IBM Plex Mono", monospace'; cx.textAlign = 'center'; cx.fillText('Load the model, then say something. Every line becomes a tile.', W / 2, H / 2); }
+}
+function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
+function wrap(t, x, y, w, lh, maxLines) {
+  const words = t.split(' '); let line = '', n = 0;
+  for (const wd of words) {
+    const test = line ? line + ' ' + wd : wd;
+    if (cx.measureText(test).width > w && line) {
+      if (++n >= maxLines) { cx.fillText(line + '…', x, y); return; }
+      cx.fillText(line, x, y); y += lh; line = wd;
+    } else line = test;
+  }
+  if (line) cx.fillText(line, x, y);
+}
+draw();
+</script>
+</body>
+</html>

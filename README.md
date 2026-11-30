@@ -9,7 +9,7 @@ Antti, Nov 30 2026, lying down half-listening to Robert Sapolsky after a morning
 
 Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter) and models layer-1 circuitry. Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it (E2). E3 puts Astra's layer-1 circuit into this thinker.
 
-Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop).
+Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop) and **[surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html)** (E8: Qwen in your browser with the sheet on its attention; you supply the exported model files).
 
 *Do not hype. Do not lie. Just show.* This is a toy. It measures **access**: what gets to shape the next thought. It says nothing about why any of it would feel like something.
 
@@ -327,6 +327,50 @@ So in this sheet the work is done by the **local** and **lateral** layers: each 
 
 One open oddity: the full sheet is slightly worse at 20 reads per tick (88.5%) than at 12 (88.9%). More reads mean more noise-driven surprises, and each one loosens four neighbours' beliefs. A doubt signal that grows with confidence in the surprise would be the fix to try.
 
+## E8 · A surface on Qwen's attention, for real, in the browser
+
+Antti: *what would be the way to engineer the sort of cortex surface for real to the attention of the web Qwen?* And before that: *I can't be the external cog in the loop. It would have to be a property that makes the AI do that itself.*
+
+The stock browser Qwen (Transformers.js, onnxruntime-web) exposes only a 0/1 attention mask, and its fused attention kernel may ignore holes in it. So E8 makes the surface **part of the model graph**.
+
+**The model** (`surface/qwen_surface.py`). The Qwen2 forward pass restated by hand, same weights, with one new input and one new output:
+
+- `surface [L, K]`: added to every attention score that points at context position k, in layer l, in every head. Negative = tired (heard less), positive = opened.
+- `received [K]`: the attention the newest token gave each position, averaged over heads and layers. This is the surface's activity.
+
+With the surface at zero it reproduces Hugging Face Qwen2 to 3·10⁻⁷ (prefill and cached steps, checked on a random Qwen2 of the same architecture; Hugging Face itself is blocked from the machine this was built on).
+
+**The export** (`surface/export_onnx.py`). `torch.onnx.export` with dynamic lengths, including an empty cache. onnxruntime matches PyTorch to ~4·10⁻⁷. `--q4` makes the browser build: matrices in 4 bits (MatMulNBits, which onnxruntime-web runs on WebGPU). The token embedding is written as one-hot × matrix, so it is compressed like every other weight. The plain 16-bit lookup failed on a WebGPU device without 16-bit shader support, which this caught.
+
+**The field** (`surface/field.py`, and `surface/field.js`, checked step-for-step identical to the Python). E7's sheet laid over the context. Every line of the conversation is a unit:
+
+- **activity:** attention received this token, relative to the average line;
+- **fatigue:** f ← f·e^(−1/τ) + activity; the unit's surface value is −G·f;
+- **its own pace τ, learned from the model's own output, no human in the loop:** when Qwen writes a token that repeats a recent 4-gram, the lines it was leaning on recover more slowly; when the token is new, a little faster;
+- **Hebbian lateral links:** lines attended together become linked, and while Qwen is saying something new, the partners of what it leans on are opened a little;
+- **one global G:** rises while Qwen repeats itself, relaxes while it says new things;
+- **never touched:** the first token (attention sink) and the line being written now.
+
+**Live: [surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html).** onnxruntime-web on WebGPU (falls back to CPU), the tokenizer from `@huggingface/tokenizers`, the field in JS. Every line is a tile: bright = attended now, dark = tired, teal edge = opened by a linked tile, bar = learned recovery time, faint lines = Hebbian links. "Keep thinking on its own" lets it continue with no input from you, the surface carrying its history across turns. The page was run end to end here, on headless Chrome's software WebGPU, with the 4-bit export of a random tiny Qwen2 and a small trained tokenizer. **The real 0.5B has not run in it yet.** The model files (~0.3–0.4 GB in 4 bits) are too large for GitHub Pages, so the page loads them from your disk or from a URL such as a Hugging Face model repo:
+
+```
+pip install torch transformers onnx onnxscript onnxruntime
+python surface/export_onnx.py --model Qwen/Qwen2.5-0.5B-Instruct --out web_model --q4
+# then on the page: "Load files from disk…" and pick the five files in web_model/
+```
+
+**The first experiment** (`experiments/surface_qwen.py`, for your GPU; plumbing checked here on the tiny model):
+
+1. **Steer (access):** eight notes, each saying someone bought a different fruit, then "Name one fruit that someone bought." A bias from −8 to +3 on one note's line, versus the same bias on a filler line. Is the surface a graded lever on what comes up?
+2. **Pace:** the E6 list task (N = 40, 60, 80) with the prompt's lines as units: off, fixed fatigue, self-paced, yoked (another list's bias schedule replayed) and shuffled (the learned paces, wrong places). Does a self-paced surface break loops without losing words, and is it the coupling to *this* run that matters?
+
+```
+python experiments/surface_qwen.py --model Qwen/Qwen2.5-0.5B-Instruct          # both, roughly 30-60 min on a 3060
+python experiments/surface_qwen.py --model Qwen/Qwen2.5-0.5B-Instruct --only steer   # a few minutes
+```
+
+What this is, honestly: an instrument. The self-signal (am I repeating myself?) rewards novelty, not truth, so it can't tell a fresh idea from a fresh hallucination. Whether a self-paced surface helps a real model on anything is what the pace runs are for, and the list task only rewards moving on. The next test needs a task where coming back sometimes pays.
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -373,6 +417,10 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified (E7) | lateral doubt between ring neighbours: the largest lever (4–6 points); random links of the same number recover most but stay 1.3–1.9 short |
 | verified, negative (E7) | the global arousal signal adds ≤ 0.2 points; shifted in time or flipped, it costs up to 1.4 |
 | open (E7) | the full sheet is slightly worse at 20 than at 12 reads per tick: noise-driven doubt |
+| verified (E8) | Qwen2 restated with a surface input and an attention-received output: equals Hugging Face to 3e-7 with the surface at zero (random Qwen2 of the same architecture) |
+| verified (E8) | ONNX export with dynamic lengths and an empty cache: onnxruntime equals PyTorch to ~4e-7; the 4-bit browser build runs in onnxruntime-web, on WebGPU and CPU |
+| verified (E8) | the JS field equals the Python field step for step (surface difference 0, recovery times 2e-15) |
+| not yet run (E8) | real Qwen2.5-0.5B in the browser page; the steer and pace experiments on a real model |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -386,6 +434,9 @@ python experiments/layer1.py        # E3, ~45 s
 python experiments/wave.py          # E4, ~15 s (needs matplotlib)
 python experiments/fatigue_gain.py  # E5, ~30 s
 python experiments/pulse_sheet.py   # E7, ~5 min (--quick ~1 min), needs matplotlib for the figure
+python surface/test_surface.py                         # E8 model + field checks, seconds (needs torch + transformers)
+python experiments/surface_qwen.py --tiny             # E8 experiment plumbing check
+python surface/export_onnx.py --tiny --q4 --out /tmp/w  # E8 export check on a random tiny Qwen2
 python transformer/tiny_list_recall.py   # E6, trains a tiny Qwen2 on CPU (~3 min) or loads the checkpoint; needs torch + transformers
 ```
 
