@@ -1,0 +1,353 @@
+{
+ "params": {
+  "N0": 0.6,
+  "tau": 6.0,
+  "kappa": 0.5
+ },
+ "E3a_answered": {
+  "veto": {
+   "rates": {
+    "full gain (original)": 0.545,
+    "cut (MC->NDNF removed)": 0.475,
+    "matched mean gain, no timing": 0.507,
+    "dynamic pathway": 0.505
+   },
+   "mean_gain_dynamic": 0.746
+  },
+  "veto_unease": {
+   "rates": {
+    "full gain (original)": 0.765,
+    "cut (MC->NDNF removed)": 0.723,
+    "matched mean gain, no timing": 0.752,
+    "dynamic pathway": 0.762
+   },
+   "mean_gain_dynamic": 0.771
+  },
+  "boost": {
+   "rates": {
+    "full gain (original)": 0.565,
+    "cut (MC->NDNF removed)": 0.245,
+    "matched mean gain, no timing": 0.245,
+    "dynamic pathway": 0.245
+   },
+   "mean_gain_dynamic": 0.4
+  }
+ },
+ "E3b_grid": [
+  {
+   "N0": 0.4,
+   "tau": 3.0,
+   "kappa": 0.3,
+   "gbar": 0.719,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.515,
+   "matched mean gain, no timing": 0.53,
+   "dynamic pathway": 0.56
+  },
+  {
+   "N0": 0.4,
+   "tau": 3.0,
+   "kappa": 0.6,
+   "gbar": 0.763,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.515,
+   "matched mean gain, no timing": 0.555,
+   "dynamic pathway": 0.565
+  },
+  {
+   "N0": 0.4,
+   "tau": 6.0,
+   "kappa": 0.3,
+   "gbar": 0.796,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.515,
+   "matched mean gain, no timing": 0.555,
+   "dynamic pathway": 0.565
+  },
+  {
+   "N0": 0.4,
+   "tau": 6.0,
+   "kappa": 0.6,
+   "gbar": 0.844,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.515,
+   "matched mean gain, no timing": 0.53,
+   "dynamic pathway": 0.555
+  },
+  {
+   "N0": 0.4,
+   "tau": 12.0,
+   "kappa": 0.3,
+   "gbar": 0.857,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.515,
+   "matched mean gain, no timing": 0.545,
+   "dynamic pathway": 0.555
+  },
+  {
+   "N0": 0.4,
+   "tau": 12.0,
+   "kappa": 0.6,
+   "gbar": 0.896,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.515,
+   "matched mean gain, no timing": 0.565,
+   "dynamic pathway": 0.555
+  },
+  {
+   "N0": 0.6,
+   "tau": 3.0,
+   "kappa": 0.3,
+   "gbar": 0.574,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.495,
+   "matched mean gain, no timing": 0.52,
+   "dynamic pathway": 0.545
+  },
+  {
+   "N0": 0.6,
+   "tau": 3.0,
+   "kappa": 0.6,
+   "gbar": 0.64,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.495,
+   "matched mean gain, no timing": 0.54,
+   "dynamic pathway": 0.525
+  },
+  {
+   "N0": 0.6,
+   "tau": 6.0,
+   "kappa": 0.3,
+   "gbar": 0.691,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.495,
+   "matched mean gain, no timing": 0.52,
+   "dynamic pathway": 0.55
+  },
+  {
+   "N0": 0.6,
+   "tau": 6.0,
+   "kappa": 0.6,
+   "gbar": 0.763,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.495,
+   "matched mean gain, no timing": 0.555,
+   "dynamic pathway": 0.545
+  },
+  {
+   "N0": 0.6,
+   "tau": 12.0,
+   "kappa": 0.3,
+   "gbar": 0.783,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.495,
+   "matched mean gain, no timing": 0.55,
+   "dynamic pathway": 0.54
+  },
+  {
+   "N0": 0.6,
+   "tau": 12.0,
+   "kappa": 0.6,
+   "gbar": 0.843,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.495,
+   "matched mean gain, no timing": 0.53,
+   "dynamic pathway": 0.525
+  },
+  {
+   "N0": 0.8,
+   "tau": 3.0,
+   "kappa": 0.3,
+   "gbar": 0.407,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.425,
+   "matched mean gain, no timing": 0.505,
+   "dynamic pathway": 0.52
+  },
+  {
+   "N0": 0.8,
+   "tau": 3.0,
+   "kappa": 0.6,
+   "gbar": 0.5,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.425,
+   "matched mean gain, no timing": 0.5,
+   "dynamic pathway": 0.57
+  },
+  {
+   "N0": 0.8,
+   "tau": 6.0,
+   "kappa": 0.3,
+   "gbar": 0.579,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.425,
+   "matched mean gain, no timing": 0.515,
+   "dynamic pathway": 0.5
+  },
+  {
+   "N0": 0.8,
+   "tau": 6.0,
+   "kappa": 0.6,
+   "gbar": 0.671,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.425,
+   "matched mean gain, no timing": 0.535,
+   "dynamic pathway": 0.525
+  },
+  {
+   "N0": 0.8,
+   "tau": 12.0,
+   "kappa": 0.3,
+   "gbar": 0.7,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.425,
+   "matched mean gain, no timing": 0.53,
+   "dynamic pathway": 0.51
+  },
+  {
+   "N0": 0.8,
+   "tau": 12.0,
+   "kappa": 0.6,
+   "gbar": 0.779,
+   "full gain (original)": 0.57,
+   "cut (MC->NDNF removed)": 0.425,
+   "matched mean gain, no timing": 0.56,
+   "dynamic pathway": 0.51
+  }
+ ],
+ "E3c_twins": {
+  "veto, cut": {
+   "gate": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.305,
+    "outcome_changed": 0.264,
+    "rejoined_same_thought": 0.579,
+    "parted_again_after_rejoining": 0.0,
+    "gain_difference_after": {
+     "+1": 0.0,
+     "+2": 0.0,
+     "+3": 0.0,
+     "+5": 0.0,
+     "+10": 0.0
+    },
+    "pairs_with_same_thought_different_gain": 0
+   },
+   "input": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.302,
+    "outcome_changed": 0.272,
+    "rejoined_same_thought": 0.572,
+    "parted_again_after_rejoining": 0.0,
+    "gain_difference_after": {
+     "+1": 0.0,
+     "+2": 0.0,
+     "+3": 0.0,
+     "+5": 0.0,
+     "+10": 0.0
+    },
+    "pairs_with_same_thought_different_gain": 0
+   }
+  },
+  "veto_self, cut": {
+   "gate": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.223,
+    "outcome_changed": 0.315,
+    "rejoined_same_thought": 0.539,
+    "parted_again_after_rejoining": 0.173,
+    "gain_difference_after": {
+     "+1": 0.0,
+     "+2": 0.0,
+     "+3": 0.0,
+     "+5": 0.0,
+     "+10": 0.0
+    },
+    "pairs_with_same_thought_different_gain": 0
+   },
+   "input": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.215,
+    "outcome_changed": 0.327,
+    "rejoined_same_thought": 0.524,
+    "parted_again_after_rejoining": 0.163,
+    "gain_difference_after": {
+     "+1": 0.0,
+     "+2": 0.0,
+     "+3": 0.0,
+     "+5": 0.0,
+     "+10": 0.0
+    },
+    "pairs_with_same_thought_different_gain": 0
+   }
+  },
+  "veto, dynamic": {
+   "gate": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.298,
+    "outcome_changed": 0.3,
+    "rejoined_same_thought": 0.564,
+    "parted_again_after_rejoining": 0.018,
+    "gain_difference_after": {
+     "+1": 0.1277,
+     "+2": 0.1099,
+     "+3": 0.1071,
+     "+5": 0.0951,
+     "+10": 0.0879
+    },
+    "pairs_with_same_thought_different_gain": 0.511
+   },
+   "input": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.307,
+    "outcome_changed": 0.285,
+    "rejoined_same_thought": 0.597,
+    "parted_again_after_rejoining": 0.013,
+    "gain_difference_after": {
+     "+1": 0.0488,
+     "+2": 0.1032,
+     "+3": 0.1157,
+     "+5": 0.1032,
+     "+10": 0.0864
+    },
+    "pairs_with_same_thought_different_gain": 0.534
+   }
+  },
+  "veto_self, dynamic": {
+   "gate": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.224,
+    "outcome_changed": 0.395,
+    "rejoined_same_thought": 0.509,
+    "parted_again_after_rejoining": 0.178,
+    "gain_difference_after": {
+     "+1": 0.1206,
+     "+2": 0.1053,
+     "+3": 0.1016,
+     "+5": 0.0813,
+     "+10": 0.0769
+    },
+    "pairs_with_same_thought_different_gain": 0.451
+   },
+   "input": {
+    "pairs": 397,
+    "later_thoughts_shared": 0.225,
+    "outcome_changed": 0.388,
+    "rejoined_same_thought": 0.529,
+    "parted_again_after_rejoining": 0.19,
+    "gain_difference_after": {
+     "+1": 0.0581,
+     "+2": 0.1047,
+     "+3": 0.1102,
+     "+5": 0.087,
+     "+10": 0.0779
+    },
+    "pairs_with_same_thought_different_gain": 0.469
+   }
+  }
+ },
+ "meta": {
+  "worlds": 5,
+  "questions_per_world": 80,
+  "seconds": 43.1
+ }
+}

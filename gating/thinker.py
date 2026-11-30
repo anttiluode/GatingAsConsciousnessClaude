@@ -99,11 +99,16 @@ class World:
 
 class Thinker:
     def __init__(self, world, start, target, gate, seed, *, K=3, beta=1.5, margin=0.05,
-                 sigma_s=0.3, sigma_r=0.25, memory_len=10, blind_p=0.0, T=80):
+                 sigma_s=0.3, sigma_r=0.25, memory_len=10, blind_p=0.0, T=80,
+                 l1=None):
         self.W, self.s, self.target, self.gate, self.seed = world, start, target, gate, seed
         self.K0, self.beta, self.margin = K, beta, margin
         self.sigma_s, self.sigma_r, self.L, self.blind_p, self.T = sigma_s, sigma_r, memory_len, blind_p, T
         self.future_seed, self.split = None, 10 ** 9
+        # Layer 1 (Astra's MC -> NDNF pathway). None = full apical gain, no dynamics.
+        # dict(mode="dynamic"|"cut"|"fixed", N0=slow inhibition at rest, tau=recovery
+        #      steps, kappa=how much one Martinotti burst inhibits NDNF, g_fixed=gain if fixed)
+        self.l1 = l1
         self.self_set = gate in ("veto_self", "veto_unease", "boost_self")
 
     def nz(self, t, c, kind):
@@ -125,9 +130,16 @@ class Thinker:
         suppressed = {cur: self.L}  # concept -> step until which it is gated out
         vetoes = intrusions = 0
         best, since = -9.0, 0
+        l1 = self.l1
+        self.N = l1["N0"] if l1 else 0.0
+        self.gain_trace = []
         for t in range(self.T):
+            self.g = (1.0 if not l1 else l1["g_fixed"] if l1["mode"] == "fixed" else 1.0 - self.N)
+            self.gain_trace.append(self.g)
             if cur == self.target:
-                return dict(reached=True, steps=t, path=path, vetoes=vetoes, intrusions=intrusions)
+                return dict(reached=True, steps=t, path=path, vetoes=vetoes, intrusions=intrusions,
+                            mean_gain=sum(self.gain_trace) / max(1, len(self.gain_trace)),
+                            gains=list(self.gain_trace))
             K = self.K0
             if self.gate == "veto_unease":
                 K = min(len(W.nbr[cur]), self.K0 + since // 3)
@@ -147,6 +159,10 @@ class Thinker:
             nxt, v, intr = self._choose(t, cur, surfaced, suppressed, gate_removed)
             vetoes += v
             intrusions += intr
+            if l1 and l1["mode"] != "fixed":
+                bursts = v if l1["mode"] == "dynamic" else 0  # each rejection is one Martinotti burst
+                self.N = self.N * (1 - l1["kappa"]) ** bursts  # ...which inhibits NDNF
+                self.N += (l1["N0"] - self.N) / l1["tau"]      # NDNF inhibition recovers slowly
             if self.self_set:
                 for c in gate_removed:
                     suppressed[c] = t + self.L
@@ -158,7 +174,8 @@ class Thinker:
                 since += 1
             cur = nxt
             path.append(cur)
-        return dict(reached=cur == self.target, steps=self.T, path=path, vetoes=vetoes, intrusions=intrusions)
+        return dict(reached=cur == self.target, steps=self.T, path=path, vetoes=vetoes, intrusions=intrusions,
+                    mean_gain=sum(self.gain_trace) / len(self.gain_trace), gains=list(self.gain_trace))
 
     def _choose(self, t, cur, surfaced, suppressed, gate_removed):
         g = self.gate
@@ -170,7 +187,7 @@ class Thinker:
             for sv, c in surfaced:
                 if c in gate_removed or (g == "boost_self" and suppressed.get(c, -1) > t):
                     continue
-                val = sv + self.beta * self.rel(t, c)
+                val = sv + self.beta * self.g * self.rel(t, c)
                 if best is None or val > best:
                     best, arg = val, c
             if arg is None:
@@ -188,7 +205,7 @@ class Thinker:
             if g == "veto_blind":
                 ok = self.nz(t, c, B_KIND) > _probit(self.blind_p)
             else:
-                ok = self.rel(t, c) >= rc - self.margin
+                ok = self.g * (self.rel(t, c) - rc) >= -self.margin  # apical gain scales top-down control
             if ok:
                 return c, v, 0
             v += 1

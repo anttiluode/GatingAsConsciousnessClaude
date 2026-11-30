@@ -7,7 +7,7 @@ Antti, Nov 30 2026, lying down half-listening to Robert Sapolsky after a morning
 1. **Can a gate steer a train of thought?** In particular, can a gate that only says *no* ("free won't") steer?
 2. **Does one gating decision matter?** If two copies differ in a single decision, do their trains of thought go different ways, reproducibly, and for how long?
 
-Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter). Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it.
+Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter) and models layer-1 circuitry. Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it (E2). E3 puts Astra's layer-1 circuit into this thinker.
 
 Live page: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side).
 
@@ -86,6 +86,44 @@ Three findings:
 2. **A question in mind makes single decisions matter less, not more.** Without a question (flow), the same one-step change persists far longer (0.25 at thoughts 16–30), because it locks the thinker into a *different* habit loop. With a question, the train is pulled back toward the answer, and single decisions wash out. The question acts as an attractor. **On average, one decision does not change the chance of answering** (76.5% vs 76.4%), even though it flips the outcome in individual cases.
 3. **Rejecting a thought and never having it leave the same footprint.** Gate flips and input flips are indistinguishable throughout (within ~0.04), even when the gate remembers what it rejected. The self-set gates show the only hint: a slightly larger immediate effect for the gate flip (0.60 vs 0.58, 0.63 vs 0.59). In this model, the felt difference between "I let that thought pass" and "it never came" has no distinct causal trace.
 
+## E3 · Astra's layer-1 circuit inside the thinker
+
+Astra's [LAYER1.md](https://github.com/anttiluode/GatingAsConsciousness/blob/main/LAYER1.md): a Martinotti cell can inhibit a tuft *and* inhibit the NDNF layer-1 cells that keep tufts under slow inhibition (Abs and colleagues 2018). A rejection can then change how receptive the tuft is to what comes next. Astra's two-copy model shows twins giving the same response at one tick and different ones at the next.
+
+That points straight at E2's negative ("rejecting a thought and never having it leave the same footprint"), so the circuit went into the thinker (`experiments/layer1.py`, `results/layer1.json`). Slow NDNF inhibition N sets the apical gain g = 1 − N, which is how strongly the feeling of relevance controls the gate (resting g = 0.4). Each rejection is one Martinotti burst that multiplies N by (1 − κ), and N recovers toward rest with time constant τ. The comparisons:
+
+- **full gain:** g = 1, the original thinker;
+- **cut:** Martinotti → NDNF removed, g stays at rest (Astra's ablation);
+- **matched:** g fixed at the average gain the pathway produced: the same amount of control, without the timing.
+
+**Does it help steer?** (fraction of 400 questions answered; grid = 18 settings of N0 ∈ {0.4, 0.6, 0.8}, τ ∈ {3, 6, 12}, κ ∈ {0.3, 0.6} on 200 questions each)
+
+| | veto | veto + unease | boost | grid mean (veto) |
+|---|---|---|---|---|
+| full gain (original) | 54.5% | 76.5% | 56.5% | 57.0% |
+| cut | 47.5% | 72.3% | 24.5% | 47.8% |
+| matched mean gain, no timing | 50.7% | 75.2% | 24.5% | 53.6% |
+| dynamic pathway | 50.5% | 76.2% | 24.5% | 54.0% |
+
+- The pathway beats the cut circuit in **18/18** grid settings. But the matched-gain control does just as well (it wins 9 of 18). **What helps is the average amount of top-down control, not the timing of the disinhibition.** More gain is simply better here, and the full-gain gate stays on top.
+- With **boost**, the pathway never activates: a gate that never says no never fires the Martinotti cell. In this model, saying no is what keeps the tuft open.
+
+**Does a rejection now leave its own footprint?** (twin test, 397 pairs, veto gate)
+
+| | gate rejection | input change |
+|---|---|---|
+| gain difference between twins, 1 thought later | **0.128** | 0.049 |
+| … 2 thoughts later | 0.110 | 0.103 |
+| … 10 thoughts later | 0.088 | 0.086 |
+| pairs that, at some point, think the same thought with different gain | 51% | 53% |
+| twins that rejoin the same thought and then part again | 1.8% | 1.3% |
+| (same, circuit cut) | 0% | 0% |
+| (same, self-suppressing gate, either circuit) | 17–18% | 16–19% |
+
+- **Astra's hidden trace reproduces.** A rejection leaves 2.6× more difference in receptivity than an input change one thought later. Half of all twin pairs show Astra's middle row at some point: the same thought outside, a different state inside.
+- **In this thinker it almost never changes a later thought.** By two thoughts later, the trains have diverged and the input twins carry as much gain difference as the rejection twins. When twins do rejoin, the hidden difference re-separates them in under 2% of cases. The memory that does carry hidden differences forward is the self-set suppression (17–18%, with or without the circuit).
+- So the trace Astra predicted exists, and the twin test can see it. Whether it *matters* depends on how long the state outlives the divergence it causes. Here the NDNF state contracts within a few steps. A slower or more local trace (per tuft branch, the way Astra's table suggests) is the natural next version.
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -108,6 +146,11 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified | reproducible influence of one decision: ~0.6 over the next 5 thoughts, ~0.02–0.06 by thoughts 16–30 with a question; persists much longer without one |
 | verified, negative | one decision doesn't change the average chance of answering |
 | verified, negative | gate rejection vs never-surfaced: same footprint (within ~0.04) |
+| verified | Astra's MC→NDNF trace reproduces: one thought after a rejection, 2.6× more gain difference than after an input change; half of twin pairs show "same thought, different inside" |
+| verified, negative | that trace almost never changes a later thought (1.8% vs 1.3% re-parting) |
+| verified, negative | the circuit's steering benefit equals a fixed gain at the same average (timing adds nothing here); full gain is best |
+| verified | a gate that never says no never activates the circuit (boost) |
+| open | a slower, branch-local trace that outlives divergence |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -117,6 +160,7 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 pip install numpy
 python experiments/run.py           # ~6 minutes, writes results/results.json
 python experiments/run.py --quick   # ~10 s
+python experiments/layer1.py        # E3, ~45 s
 ```
 
 `gating/thinker.py` is the model, `experiments/run.py` every number above, `index.html` the live twins (the JS port of the same model; numbers above come from Python).
