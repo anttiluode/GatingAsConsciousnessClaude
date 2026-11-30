@@ -124,6 +124,58 @@ That points straight at E2's negative ("rejecting a thought and never having it 
 - **In this thinker it almost never changes a later thought.** By two thoughts later, the trains have diverged and the input twins carry as much gain difference as the rejection twins. When twins do rejoin, the hidden difference re-separates them in under 2% of cases. The memory that does carry hidden differences forward is the self-set suppression (17–18%, with or without the circuit).
 - So the trace Astra predicted exists, and the twin test can see it. Whether it *matters* depends on how long the state outlives the divergence it causes. Here the NDNF state contracts within a few steps. A slower or more local trace (per tuft branch, the way Astra's table suggests) is the natural next version.
 
+## E4 · What sets the direction of a travelling wave: fatigue or wiring?
+
+Antti's picture: the gating neurons tire, so activity has to move on. That makes a travelling wave steered by gating, like the rotating sequences in entorhinal cortex or the month rings in language models. Astra ([WAVE.md](https://github.com/anttiluode/GatingAsConsciousness/blob/main/WAVE.md)) showed on a ring that fatigue can carry the direction: keep the visible activity, reflect only the fatigue, and the wave reverses.
+
+Real cortex adds anatomy. Ye, Steinmetz and colleagues ([bioRxiv 2023.12.07.570517](https://doi.org/10.1101/2023.12.07.570517)) imaged awake mouse cortex and found spiral waves (2–8 Hz) sweeping around the middle of somatosensory cortex, across the body map. The local axons of single neurons there are arranged **in circles** around that centre, and their orientation matches the spirals' travel. The spirals are mirrored between hemispheres. Those axons are measured as *axes*: they favour going around, not a particular way. A built-in twist with a direction (the "tubulin" idea: a chiral molecule biasing which way things turn) would be a different, **chiral** wiring.
+
+So the sheet here (`gating/sheet.py`) is an excitable annulus around a centre (96 angles × 5 rings), with activity, slow fatigue, and three kinds of wiring: isotropic, axial (circular axons, either direction) and chiral (twist ε favouring counterclockwise). `experiments/wave.py` → `results/wave.json`, `results/wave.png`.
+
+![fatigue reflection against wiring](results/wave.png)
+
+**A. Reflect the fatigue mid-run.** A wave is cued counterclockwise and settles for 150 steps. Its twin gets the identical activity with only the fatigue reflected. The twist always favours the original direction, so the twin has to go against it.
+
+| fatigue strength c | twist ε | the twin |
+|---|---|---|
+| 1.2 | 0 (isotropic) | reverses and keeps going: −2.37 turns, the mirror image of the original's +2.36 |
+| 1.2 | 0 (axial, circular axons) | reverses and keeps going: −2.62 vs +2.61 |
+| 1.2 | 0.01 – 0.02 | reverses and keeps going |
+| 1.2 | 0.03 – 0.2 | **reverses, travels back 0.64 → 0.16 turns, then dies** |
+| 1.2 | 0.5 | dies without moving |
+| 0.9 (weaker fatigue) | up to 0.1 | reverses and keeps going |
+| 0.9 | 0.2 | reverses 0.31 turns, then dies |
+| 1.6 (stronger fatigue) | up to 0.1 | no wave at all: the cued wave dies during warm-up |
+| 1.6 | 0.2, 0.5 | a wave lives *only because of the twist* (original: 3.2 and 4.1 turns); the twin dies without moving |
+
+- **Fatigue sets the direction at that moment; wiring decides whether that direction can last.** In every case where the twin had a living wave to work with, reflecting the fatigue reversed it at first. Against a twist, the reversed wave runs a shrinking distance and dies.
+- **The paper's circular axons don't take sides.** Axial wiring lets the reversed wave travel just as well as the original. Circles favour going around, not which way.
+- **The stronger the fatigue, the smaller the twist that wins.** With c = 1.2, a 3% twist kills the reversal; with c = 0.9 it takes 20%. With c = 1.6, fatigue alone kills every wave, and a twist is the only thing that keeps one going.
+
+**B. The fork: a symmetric start, no cue.** A patch with no fatigue on either side, plus noise. 40 runs per row.
+
+| | counterclockwise | clockwise | died |
+|---|---|---|---|
+| isotropic, noise 0.01 / 0.03 / 0.05 / 0.08 | 0 | 0 | 40 (every row) |
+| axial, noise 0.01 | 0 | 0 | 40 |
+| twist 0.02 / 0.05 / 0.06, noise 0.01 | 0 | 0 | 40 |
+| twist 0.07, noise 0.01 | **38** | 0 | 2 |
+| twist 0.08 – 0.1, noise 0.01 | **40** | 0 | 0 |
+| twist 0.05, noise 0.05 | 7 | 0 | 33 |
+
+- **Noise does not choose.** With no bias, a symmetric patch tires itself out evenly and dies. It never broke into a travelling wave in 200 tries, with or without circular axons.
+- **A twist chooses, sharply.** 6% does nothing, 7% launches a wave 38 times out of 40, and every wave goes the way of the twist. Noise helps a wave get started at a smaller twist (7/40 at 5%), but it never picks the opposite direction.
+
+**C. Do circular axons help waves travel?** Over a 36-setting grid of threshold, fatigue strength and recovery time, a cued wave makes clean turns in 16/36 settings with either wiring. Axial wiring makes it about 10% faster (1.12 vs 1.02 turns per 100 steps). The annulus already forces travel to be around, so this geometry is a weak test of the paper's claim that circular connectivity strengthens spirals. A full 2D sheet with a free spiral core would be the stronger one.
+
+**What it means for "what chooses".** In this sheet:
+- **fatigue** (history) chooses which way to go *right now*, and can reverse a wave;
+- **twist** (a chiral structure) chooses which direction can *survive*, and is the only thing that breaks a symmetric fork;
+- **circular, direction-free anatomy** (what the mouse paper measured) chooses neither: it supports going around;
+- **noise** chooses nothing.
+
+The paper's mirrored spirals and slight counterclockwise preference in the right hemisphere fit a picture where a small built-in bias sets the default rotation and the wave's own fatigue can override it briefly. Whether any molecular chirality (tubulin, cilia) reaches that scale is open.
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -151,6 +203,10 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified, negative | the circuit's steering benefit equals a fixed gain at the same average (timing adds nothing here); full gain is best |
 | verified | a gate that never says no never activates the circuit (boost) |
 | open | a slower, branch-local trace that outlives divergence |
+| verified | reflecting only the fatigue reverses a travelling wave (isotropic and axial wiring), as in Astra's ring |
+| verified | against a chiral twist, the reversed wave travels a shrinking distance and dies; stronger fatigue → smaller twist wins (3% at c=1.2) |
+| verified | from a symmetric start, noise never picks a direction (0/200); a twist of 7% picks it 38/40, always its own way |
+| verified, weak | circular (axial) wiring: same chance of clean travel, ~10% faster; the annulus geometry makes this a weak test |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -161,6 +217,7 @@ pip install numpy
 python experiments/run.py           # ~6 minutes, writes results/results.json
 python experiments/run.py --quick   # ~10 s
 python experiments/layer1.py        # E3, ~45 s
+python experiments/wave.py          # E4, ~15 s (needs matplotlib)
 ```
 
 `gating/thinker.py` is the model, `experiments/run.py` every number above, `index.html` the live twins (the JS port of the same model; numbers above come from Python).

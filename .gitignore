@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 results/results_quick.json
 results/layer1_quick.json
+results/wave_quick.json
