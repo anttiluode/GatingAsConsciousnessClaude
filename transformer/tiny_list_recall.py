@@ -150,7 +150,7 @@ def main():
     conds["inverted: G 8 -> 0 while repeating"] = dict(mode="inverted", G_max=8.0, kappa=1.0)
     conds["fixed G=4, all positions (not just the list)"] = dict(mode="fixed", G=4.0, prompt_only=False)
     Ns = (8, 12, 16, 20, 24) if not a.quick else (8, 16)
-    lists = 200 if not a.quick else 20
+    lists = 120 if not a.quick else 20
     R = {"train_N": TRAIN_N, "lists_per_N": lists, "results": {}}
     for name, cond in conds.items():
         R["results"][name] = {}
