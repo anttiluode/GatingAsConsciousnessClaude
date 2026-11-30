@@ -59,11 +59,11 @@ a{color:inherit}code{font-size:12.5px}
   <aside>
     <div class="card">
       <h2>Model</h2>
-      <label style="display:block">Folder URL (from <code>surface/export_onnx.py --q4</code>)
-        <input type="text" id="url" placeholder="https://huggingface.co/…/resolve/main/"></label>
-      <div class="btns"><button id="loadUrl">Load from URL</button><button class="ghost" id="pick">Load files from disk…</button></div>
+      <label style="display:block">Hugging Face repo or folder URL
+        <input type="text" id="url" value="Aluode/Qwen2.5-0.5B-Instruct-surface"></label>
+      <div class="btns"><button id="loadUrl">Load model</button><button class="ghost" id="pick">Load files from disk…</button></div>
       <input type="file" id="files" multiple style="display:none">
-      <div id="status">Not loaded. Pick the exported folder's files: model_q4.onnx, model_q4.onnx.data, tokenizer.json, tokenizer_config.json, surface_model.json.</div>
+      <div id="status">Not loaded. The stock <code>onnx-community</code> Qwen can't be used: its graph has no surface input. Load the surface build (made by <code>surface/export_onnx.py --q4 --push</code>) from its Hugging Face repo, or pick its five files from disk. Downloads are kept in the browser's cache after the first time.</div>
     </div>
     <div class="card">
       <h2>Surface</h2>
@@ -115,7 +115,10 @@ let busy = false, stopFlag = false, stopIds = new Set();
 
 // ---------------------------------------------------------------- loading
 async function fetchBytes(url, label) {
+  let cache = null;
+  try { cache = await caches.open('surface-qwen-v1'); const hit = await cache.match(url); if (hit) { status(`From cache: ${label}`); return new Uint8Array(await hit.arrayBuffer()); } } catch (e) { cache = null; }
   const r = await fetch(url);
+  if (r.status === 404 || r.status === 401) throw new Error(`${label} not found at ${url}. Has the surface build been uploaded there? (python surface/export_onnx.py --q4 --push <repo>)`);
   if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
   const total = +r.headers.get('content-length') || 0;
   const reader = r.body.getReader(); const parts = []; let got = 0;
@@ -125,7 +128,15 @@ async function fetchBytes(url, label) {
     status(`Downloading ${label}: ${(got / 2 ** 20).toFixed(0)}${total ? ' / ' + (total / 2 ** 20).toFixed(0) : ''} MB`);
   }
   const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  if (cache) { try { await cache.put(url, new Response(out)); } catch (e) { /* storage full or blocked: fine */ } }
   return out;
+}
+
+// "user/repo" -> https://huggingface.co/user/repo/resolve/main/ ; full URLs pass through
+function baseOf(v) {
+  v = v.trim();
+  if (/^https?:\/\//.test(v)) return v.endsWith('/') ? v : v + '/';
+  return `https://huggingface.co/${v.replace(/^\/+|\/+$/g, '')}/resolve/main/`;
 }
 
 async function build(files) {   // files: name -> async () => Uint8Array
@@ -165,13 +176,17 @@ async function build(files) {   // files: name -> async () => Uint8Array
 }
 
 $('loadUrl').onclick = async () => {
-  let base = $('url').value.trim(); if (!base) return;
-  if (!base.endsWith('/')) base += '/';
+  if (!$('url').value.trim()) return;
+  const base = baseOf($('url').value);
+  $('loadUrl').disabled = true;
   const names = ['surface_model.json', 'model_q4.onnx', 'model_q4.onnx.data', 'tokenizer.json', 'tokenizer_config.json'];
   const files = {};
   for (const n of names) files[n] = () => fetchBytes(base + n, n);
   try { await build(files); } catch (e) { status('Load failed: ' + e.message); }
+  $('loadUrl').disabled = false;
 };
+// surface.html?model=user/repo loads that model right away (the link on the index page)
+{ const q = new URLSearchParams(location.search).get('model'); if (q) { $('url').value = q; setTimeout(() => $('loadUrl').click(), 0); } }
 $('pick').onclick = () => $('files').click();
 $('files').onchange = async e => {
   const files = {};

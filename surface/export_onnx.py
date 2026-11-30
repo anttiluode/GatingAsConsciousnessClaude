@@ -2,7 +2,8 @@
 WebGPU).
 
     pip install torch transformers onnx onnxscript onnxruntime
-    python surface/export_onnx.py --model Qwen/Qwen2.5-0.5B-Instruct --out web_model --q4
+    python surface/export_onnx.py --model Qwen/Qwen2.5-0.5B-Instruct --out web_model --q4 \
+        --push Aluode/Qwen2.5-0.5B-Instruct-surface      # optional: upload for the page's link
 
 Writes into --out:
     model.onnx (+ model.onnx.data)   full precision, the reference
@@ -92,6 +93,9 @@ def main():
     ap.add_argument("--q4", action="store_true",
                     help="browser build: embedding as a matrix product, untied output layer, then 4-bit matrices")
     ap.add_argument("--tiny", action="store_true", help="random tiny Qwen2 (for testing the pipeline)")
+    ap.add_argument("--push", metavar="REPO", default=None,
+                    help="upload the browser build to this Hugging Face model repo (e.g. "
+                         "Aluode/Qwen2.5-0.5B-Instruct-surface); needs `huggingface-cli login`")
     a = ap.parse_args()
     from transformers import AutoModelForCausalLM
     if a.tiny:
@@ -138,7 +142,15 @@ def main():
         AutoTokenizer.from_pretrained(a.model).save_pretrained(a.out)     # tokenizer.json for the page
     with open(os.path.join(a.out, "surface_model.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
-    print("done. For the page: put the folder online (e.g. a Hugging Face model repo) or load it from disk.")
+    if a.push:
+        from huggingface_hub import HfApi
+        api = HfApi()
+        api.create_repo(a.push, repo_type="model", exist_ok=True)
+        keep = ["model_q4.onnx", "model_q4.onnx.data", "surface_model.json", "tokenizer.json", "tokenizer_config.json"]
+        api.upload_folder(folder_path=a.out, repo_id=a.push, allow_patterns=keep,
+                          commit_message="Qwen with a surface input (GatingAsConsciousnessClaude E8)")
+        print(f"uploaded. Page: https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html?model={a.push}")
+    print("done. For the page: load this folder's files from disk, or push it with --push <repo>.")
 
 
 if __name__ == "__main__":

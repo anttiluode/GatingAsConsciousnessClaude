@@ -9,7 +9,7 @@ Antti, Nov 30 2026, lying down half-listening to Robert Sapolsky after a morning
 
 Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter) and models layer-1 circuitry. Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it (E2). E3 puts Astra's layer-1 circuit into this thinker.
 
-Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop) and **[surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html)** (E8: Qwen in your browser with the sheet on its attention; you supply the exported model files).
+Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop) and **[surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html)** (E8: Qwen in your browser with the sheet on its attention; [direct link with the model](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html?model=Aluode/Qwen2.5-0.5B-Instruct-surface), once the surface build is uploaded).
 
 *Do not hype. Do not lie. Just show.* This is a toy. It measures **access**: what gets to shape the next thought. It says nothing about why any of it would feel like something.
 
@@ -354,10 +354,12 @@ With the surface at zero it reproduces Hugging Face Qwen2 to 3·10⁻⁷ (prefil
 **Live: [surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html).** onnxruntime-web on WebGPU (falls back to CPU), the tokenizer from `@huggingface/tokenizers`, the field in JS. Every line is a tile: bright = attended now, dark = tired, teal edge = opened by a linked tile, bar = learned recovery time, faint lines = Hebbian links. "Keep thinking on its own" lets it continue with no input from you, the surface carrying its history across turns. The page was run end to end here, on headless Chrome's software WebGPU, with the 4-bit export of a random tiny Qwen2 and a small trained tokenizer. **The real 0.5B has not run in it yet.** The model files (~0.3–0.4 GB in 4 bits) are too large for GitHub Pages, so the page loads them from your disk or from a URL such as a Hugging Face model repo:
 
 ```
-pip install torch transformers onnx onnxscript onnxruntime
-python surface/export_onnx.py --model Qwen/Qwen2.5-0.5B-Instruct --out web_model --q4
-# then on the page: "Load files from disk…" and pick the five files in web_model/
+pip install torch transformers onnx onnxscript onnxruntime huggingface_hub
+huggingface-cli login        # once, with a write token
+python surface/export_onnx.py --model Qwen/Qwen2.5-0.5B-Instruct --out web_model --q4 --push Aluode/Qwen2.5-0.5B-Instruct-surface
 ```
+
+After that the link **[surface.html?model=Aluode/Qwen2.5-0.5B-Instruct-surface](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html?model=Aluode/Qwen2.5-0.5B-Instruct-surface)** loads the model by itself (the browser keeps it cached after the first download). Without `--push`, use "Load files from disk…" and pick the five files in `web_model/`. The stock `onnx-community/Qwen2.5-0.5B-Instruct` that Astra's Return Loop loads through `pipeline()` can't be used here: its graph has no surface input.
 
 **The first experiment** (`experiments/surface_qwen.py`, for your GPU; plumbing checked here on the tiny model):
 
