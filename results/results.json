@@ -1,0 +1,292 @@
+{
+ "E1_gates": {
+  "flow": {
+   "reached": 32,
+   "runs": 400,
+   "mean_steps_when_reached": 37.6,
+   "vetoes_per_step": 0.0,
+   "intrusions_per_step": 0.0,
+   "revisit_share": 0.701
+  },
+  "boost": {
+   "reached": 226,
+   "runs": 400,
+   "mean_steps_when_reached": 32.5,
+   "vetoes_per_step": 0.0,
+   "intrusions_per_step": 0.0,
+   "revisit_share": 0.403
+  },
+  "veto": {
+   "reached": 218,
+   "runs": 400,
+   "mean_steps_when_reached": 37.1,
+   "vetoes_per_step": 1.046,
+   "intrusions_per_step": 0.217,
+   "revisit_share": 0.371
+  },
+  "veto_blind": {
+   "reached": 68,
+   "runs": 400,
+   "mean_steps_when_reached": 39.4,
+   "vetoes_per_step": 1.093,
+   "intrusions_per_step": 0.189,
+   "revisit_share": 0.35
+  },
+  "veto_self": {
+   "reached": 218,
+   "runs": 400,
+   "mean_steps_when_reached": 35.0,
+   "vetoes_per_step": 1.31,
+   "intrusions_per_step": 0.289,
+   "revisit_share": 0.183
+  },
+  "veto_unease": {
+   "reached": 306,
+   "runs": 400,
+   "mean_steps_when_reached": 36.2,
+   "vetoes_per_step": 1.72,
+   "intrusions_per_step": 0.206,
+   "revisit_share": 0.138
+  },
+  "boost_self": {
+   "reached": 258,
+   "runs": 400,
+   "mean_steps_when_reached": 34.5,
+   "vetoes_per_step": 0.0,
+   "intrusions_per_step": 0.009,
+   "revisit_share": 0.121
+  }
+ },
+ "E2_twins": {
+  "flow": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 398,
+     "later_thoughts_shared": 1.0,
+     "outcome_changed": 0
+    },
+    "input": {
+     "pairs": 398,
+     "later_thoughts_shared": 0.277,
+     "outcome_changed": 0.093
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.0,
+     "steps_6_15": 0.0,
+     "steps_16_30": 0.0
+    },
+    "input": {
+     "steps_1_5": 0.6648,
+     "steps_6_15": 0.3772,
+     "steps_16_30": 0.2465
+    },
+    "reach_prob": {
+     "none": 0.068,
+     "gate": 0.068,
+     "input": 0.067
+    },
+    "questions": 199
+   }
+  },
+  "boost": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 393,
+     "later_thoughts_shared": 0.338,
+     "outcome_changed": 0.275
+    },
+    "input": {
+     "pairs": 393,
+     "later_thoughts_shared": 0.338,
+     "outcome_changed": 0.27
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.561,
+     "steps_6_15": 0.1668,
+     "steps_16_30": 0.0589
+    },
+    "input": {
+     "steps_1_5": 0.5534,
+     "steps_6_15": 0.1641,
+     "steps_16_30": 0.0624
+    },
+    "reach_prob": {
+     "none": 0.572,
+     "gate": 0.578,
+     "input": 0.576
+    },
+    "questions": 194
+   }
+  },
+  "veto": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 397,
+     "later_thoughts_shared": 0.291,
+     "outcome_changed": 0.275
+    },
+    "input": {
+     "pairs": 397,
+     "later_thoughts_shared": 0.295,
+     "outcome_changed": 0.254
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.5526,
+     "steps_6_15": 0.1302,
+     "steps_16_30": 0.0402
+    },
+    "input": {
+     "steps_1_5": 0.5477,
+     "steps_6_15": 0.1251,
+     "steps_16_30": 0.0357
+    },
+    "reach_prob": {
+     "none": 0.507,
+     "gate": 0.509,
+     "input": 0.51
+    },
+    "questions": 198
+   }
+  },
+  "veto_blind": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 398,
+     "later_thoughts_shared": 0.36,
+     "outcome_changed": 0.163
+    },
+    "input": {
+     "pairs": 398,
+     "later_thoughts_shared": 0.361,
+     "outcome_changed": 0.168
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.4903,
+     "steps_6_15": 0.0751,
+     "steps_16_30": 0.0064
+    },
+    "input": {
+     "steps_1_5": 0.4851,
+     "steps_6_15": 0.0733,
+     "steps_16_30": 0.0045
+    },
+    "reach_prob": {
+     "none": 0.155,
+     "gate": 0.155,
+     "input": 0.152
+    },
+    "questions": 199
+   }
+  },
+  "veto_self": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 397,
+     "later_thoughts_shared": 0.211,
+     "outcome_changed": 0.35
+    },
+    "input": {
+     "pairs": 397,
+     "later_thoughts_shared": 0.211,
+     "outcome_changed": 0.335
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.601,
+     "steps_6_15": 0.1027,
+     "steps_16_30": 0.0238
+    },
+    "input": {
+     "steps_1_5": 0.5767,
+     "steps_6_15": 0.098,
+     "steps_16_30": 0.0237
+    },
+    "reach_prob": {
+     "none": 0.573,
+     "gate": 0.554,
+     "input": 0.56
+    },
+    "questions": 198
+   }
+  },
+  "veto_unease": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 397,
+     "later_thoughts_shared": 0.193,
+     "outcome_changed": 0.287
+    },
+    "input": {
+     "pairs": 397,
+     "later_thoughts_shared": 0.191,
+     "outcome_changed": 0.3
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.5986,
+     "steps_6_15": 0.0947,
+     "steps_16_30": 0.019
+    },
+    "input": {
+     "steps_1_5": 0.5746,
+     "steps_6_15": 0.0933,
+     "steps_16_30": 0.0189
+    },
+    "reach_prob": {
+     "none": 0.765,
+     "gate": 0.764,
+     "input": 0.764
+    },
+    "questions": 198
+   }
+  },
+  "boost_self": {
+   "shared_noise": {
+    "gate": {
+     "pairs": 393,
+     "later_thoughts_shared": 0.232,
+     "outcome_changed": 0.28
+    },
+    "input": {
+     "pairs": 393,
+     "later_thoughts_shared": 0.221,
+     "outcome_changed": 0.3
+    }
+   },
+   "reproducible": {
+    "gate": {
+     "steps_1_5": 0.6264,
+     "steps_6_15": 0.103,
+     "steps_16_30": 0.0341
+    },
+    "input": {
+     "steps_1_5": 0.5883,
+     "steps_6_15": 0.1006,
+     "steps_16_30": 0.0324
+    },
+    "reach_prob": {
+     "none": 0.649,
+     "gate": 0.649,
+     "input": 0.651
+    },
+    "questions": 194
+   }
+  }
+ },
+ "blind_rejection_rate": 0.5719,
+ "meta": {
+  "worlds": 5,
+  "questions_per_world": 80,
+  "seconds": 330.8
+ }
+}
