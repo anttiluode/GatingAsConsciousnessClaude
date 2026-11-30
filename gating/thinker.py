@@ -100,7 +100,7 @@ class World:
 class Thinker:
     def __init__(self, world, start, target, gate, seed, *, K=3, beta=1.5, margin=0.05,
                  sigma_s=0.3, sigma_r=0.25, memory_len=10, blind_p=0.0, T=80,
-                 l1=None):
+                 l1=None, fatigue=None):
         self.W, self.s, self.target, self.gate, self.seed = world, start, target, gate, seed
         self.K0, self.beta, self.margin = K, beta, margin
         self.sigma_s, self.sigma_r, self.L, self.blind_p, self.T = sigma_s, sigma_r, memory_len, blind_p, T
@@ -109,6 +109,11 @@ class Thinker:
         # dict(mode="dynamic"|"cut"|"fixed", N0=slow inhibition at rest, tau=recovery
         #      steps, kappa=how much one Martinotti burst inhibits NDNF, g_fixed=gain if fixed)
         self.l1 = l1
+        # Graded per-concept fatigue with one global gain G (Antti/Astra, Nov 30):
+        # dict(G=gain, tau=decay steps, mode="fixed"|"adaptive"|"gated"|"adaptive_gated",
+        #      G_min, G_max, kappa=steps of no progress to reach ~63% of G_max)
+        # Fatigue lowers how strongly a concept can surface: s -= G * F[c].
+        self.fat = fatigue
         self.self_set = gate in ("veto_self", "veto_unease", "boost_self")
 
     def nz(self, t, c, kind):
@@ -131,6 +136,9 @@ class Thinker:
         vetoes = intrusions = 0
         best, since = -9.0, 0
         l1 = self.l1
+        fat = self.fat
+        F = {}
+        self.G_trace = []
         self.N = l1["N0"] if l1 else 0.0
         self.gain_trace = []
         for t in range(self.T):
@@ -144,7 +152,15 @@ class Thinker:
             if self.gate == "veto_unease":
                 K = min(len(W.nbr[cur]), self.K0 + since // 3)
             nb, w = W.nbr[cur], W.w[cur]
-            s = sorted(((w[i] + self.sigma_s * self.nz(t, nb[i], S_KIND), nb[i])
+            G = 0.0
+            if fat:
+                if fat["mode"] in ("adaptive", "adaptive_gated"):
+                    # the LC-like loop: no progress raises the gain, progress lowers it
+                    G = fat["G_min"] + (fat["G_max"] - fat["G_min"]) * (1 - math.exp(-since / fat["kappa"]))
+                else:
+                    G = fat["G"]
+                self.G_trace.append(G)
+            s = sorted(((w[i] + self.sigma_s * self.nz(t, nb[i], S_KIND) - G * F.get(nb[i], 0.0), nb[i])
                         for i in range(len(nb))), reverse=True)
             removed = set()
             gate_removed = set()
@@ -168,10 +184,17 @@ class Thinker:
                     suppressed[c] = t + self.L
                 suppressed[nxt] = t + self.L
             r_now = float(W.sim[nxt, self.target])
-            if r_now > best + 1e-9:
+            progressed = r_now > best + 1e-9
+            if progressed:
                 best, since = r_now, 0
             else:
                 since += 1
+            if fat:
+                decay = 1 - 1 / fat["tau"]
+                for c in list(F):
+                    F[c] *= decay
+                if not (fat["mode"] in ("gated", "adaptive_gated") and progressed):
+                    F[nxt] = F.get(nxt, 0.0) + 1.0   # a visit tires the concept (unless it made progress, if gated)
             cur = nxt
             path.append(cur)
         return dict(reached=cur == self.target, steps=self.T, path=path, vetoes=vetoes, intrusions=intrusions,

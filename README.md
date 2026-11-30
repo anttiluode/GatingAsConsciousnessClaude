@@ -176,6 +176,33 @@ So the sheet here (`gating/sheet.py`) is an excitable annulus around a centre (9
 
 The paper's mirrored spirals and slight counterclockwise preference in the right hemisphere fit a picture where a small built-in bias sets the default rotation and the wave's own fatigue can override it briefly. Whether any molecular chirality (tubulin, cilia) reaches that scale is open.
 
+## E5 · One global number for how much local fatigue counts
+
+Antti's next thought: if the choice is "how much fatigue", it is a very simple choice, more or less. Astra's reading: acetylcholine and noradrenaline reach layer 1 across much of cortex while awake, and both reduce spike-frequency adaptation in human cortical neurons. So the candidate knob is not a global fatigue *value* (Astra's ring showed that erases direction). It is a global instruction about **how much each site's own fatigue counts**. Every site keeps its own history, and one number scales it. Astra also proposed a loop to set the number: returns that yield nothing raise it (let go), progress lowers it (stay).
+
+In the thinker (`experiments/fatigue_gain.py`, `results/fatigue_gain.json`), each concept keeps its own fatigue F (+1 per visit, decaying over ~10 thoughts). One global gain G lowers how strongly a tired concept can surface again: strength − G·F. Applying the same fatigue to every concept can't change any choice (every candidate drops equally), so that control needs no run. 400 questions.
+
+| | flow (no question) | veto | boost |
+|---|---|---|---|
+| no fatigue | 8.0% | 54.5% | 56.5% |
+| G = 0.3 | 15.0% | 57.8% | 67.7% |
+| G = 1 | 17.0% | 66.7% | 76.5% |
+| G = 2 | 22.3% | 70.8% | 79.0% |
+| G = 4 / 8 / 16 | 21.0 / 20.7 / 22.8% | 69.5 / 69.3 / 72.0% | 77.2 / 79.2 / 78.5% |
+| loop: G rises 0 → 2 as progress stalls | 21.0% (mean G 1.44) | 60.8% (1.14) | 74.8% (1.00) |
+| loop 0 → 8 | 18.8% (5.67) | 64.5% (4.51) | 72.8% (4.15) |
+| loop + progress doesn't tire | 25.0% (1.40) | 66.5% (1.10) | 77.0% (0.98) |
+| loop with the sign flipped (progress raises G) | 10.2% (0.45) | 57.3% (0.84) | 67.2% (0.94) |
+
+Share of thoughts that are repeats: no fatigue 37–70%, G = 2: 8–15%.
+
+- **The global knob is a big lever.** Turning up how much each concept's own fatigue counts takes the veto gate from 55% to 71%, boost from 57% to 79%, and even question-less habit flow from 8% to 22%. Repetition drops from 37% to 8% (veto). One number has a precise effect because the field already remembers where it has been. That is Astra's point, and it shows up here too.
+- **More is better up to about G = 2, then it plateaus.** It never gets worse here, because this thinker can't go silent: some thought always surfaces next. Astra's field, where strong fatigue silences the patch, is the place to find "too much".
+- **The feedback loop doesn't beat a well-chosen constant.** Raising the gain when stuck and lowering it on progress ends up roughly as good as or worse than a fixed gain of the same average (veto 61% vs 67% at G = 1). Letting productive visits not tire the concept adds a few points at most.
+- **But the loop's sign matters.** Flipped (progress raises the gain), it does clearly worse than a fixed gain at the same average (boost 67% vs 77%; flow 10% vs ~15%). So "let go when it's going nowhere" is the right direction for the knob. It just isn't better than leaving the knob high.
+
+For the agency question: in this model, the most useful single setting is simply "don't let tired thoughts recruit easily". The adaptive version, choosing how long the present thought keeps recruiting, is a real and plausible mechanism, but here it doesn't pay over a good fixed setting. Where it could pay is when the right amount differs between situations. These 400 questions all reward the same high setting.
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -207,6 +234,9 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified | against a chiral twist, the reversed wave travels a shrinking distance and dies; stronger fatigue → smaller twist wins (3% at c=1.2) |
 | verified | from a symmetric start, noise never picks a direction (0/200); a twist of 7% picks it 38/40, always its own way |
 | verified, weak | circular (axial) wiring: same chance of clean travel, ~10% faster; the annulus geometry makes this a weak test |
+| verified | one global gain on each concept's own fatigue: veto 55% → 71%, boost 57% → 79%, flow 8% → 22%; plateaus from G ≈ 2 |
+| verified, negative | the stall-raises-gain loop doesn't beat a fixed gain of the same average; the flipped-sign loop is clearly worse |
+| open | a task where the right amount of fatigue varies, so an adaptive gain has something to win |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -218,6 +248,7 @@ python experiments/run.py           # ~6 minutes, writes results/results.json
 python experiments/run.py --quick   # ~10 s
 python experiments/layer1.py        # E3, ~45 s
 python experiments/wave.py          # E4, ~15 s (needs matplotlib)
+python experiments/fatigue_gain.py  # E5, ~30 s
 ```
 
 `gating/thinker.py` is the model, `experiments/run.py` every number above, `index.html` the live twins (the JS port of the same model; numbers above come from Python).

@@ -1,0 +1,265 @@
+{
+ "flow": {
+  "none": {
+   "answered": 0.08,
+   "mean_thoughts_when_answered": 37.6,
+   "repeat_share": 0.701,
+   "mean_G": 0.0
+  },
+  "fixed G=0.1": {
+   "answered": 0.107,
+   "mean_thoughts_when_answered": 36.8,
+   "repeat_share": 0.545,
+   "mean_G": 0.1
+  },
+  "fixed G=0.3": {
+   "answered": 0.15,
+   "mean_thoughts_when_answered": 35.7,
+   "repeat_share": 0.404,
+   "mean_G": 0.3
+  },
+  "fixed G=0.6": {
+   "answered": 0.168,
+   "mean_thoughts_when_answered": 38.8,
+   "repeat_share": 0.31,
+   "mean_G": 0.6
+  },
+  "fixed G=1.0": {
+   "answered": 0.17,
+   "mean_thoughts_when_answered": 42.1,
+   "repeat_share": 0.233,
+   "mean_G": 1.0
+  },
+  "fixed G=2.0": {
+   "answered": 0.223,
+   "mean_thoughts_when_answered": 38.8,
+   "repeat_share": 0.153,
+   "mean_G": 2.0
+  },
+  "fixed G=4.0": {
+   "answered": 0.21,
+   "mean_thoughts_when_answered": 41.8,
+   "repeat_share": 0.124,
+   "mean_G": 4.0
+  },
+  "fixed G=8.0": {
+   "answered": 0.207,
+   "mean_thoughts_when_answered": 41.8,
+   "repeat_share": 0.096,
+   "mean_G": 8.0
+  },
+  "fixed G=16.0": {
+   "answered": 0.228,
+   "mean_thoughts_when_answered": 43.2,
+   "repeat_share": 0.076,
+   "mean_G": 16.0
+  },
+  "adaptive (G 0 -> 2 as progress stalls)": {
+   "answered": 0.21,
+   "mean_thoughts_when_answered": 43.8,
+   "repeat_share": 0.193,
+   "mean_G": 1.437
+  },
+  "adaptive (G 0 -> 8 as progress stalls)": {
+   "answered": 0.188,
+   "mean_thoughts_when_answered": 39.1,
+   "repeat_share": 0.117,
+   "mean_G": 5.674
+  },
+  "gated, G=0.6": {
+   "answered": 0.18,
+   "mean_thoughts_when_answered": 39.1,
+   "repeat_share": 0.32,
+   "mean_G": 0.6
+  },
+  "adaptive + gated": {
+   "answered": 0.25,
+   "mean_thoughts_when_answered": 42,
+   "repeat_share": 0.201,
+   "mean_G": 1.401
+  },
+  "adaptive, inverted (progress raises G)": {
+   "answered": 0.102,
+   "mean_thoughts_when_answered": 29.8,
+   "repeat_share": 0.559,
+   "mean_G": 0.445
+  }
+ },
+ "veto": {
+  "none": {
+   "answered": 0.545,
+   "mean_thoughts_when_answered": 37.1,
+   "repeat_share": 0.371,
+   "mean_G": 0.0
+  },
+  "fixed G=0.1": {
+   "answered": 0.565,
+   "mean_thoughts_when_answered": 36.2,
+   "repeat_share": 0.324,
+   "mean_G": 0.1
+  },
+  "fixed G=0.3": {
+   "answered": 0.578,
+   "mean_thoughts_when_answered": 35.8,
+   "repeat_share": 0.262,
+   "mean_G": 0.3
+  },
+  "fixed G=0.6": {
+   "answered": 0.655,
+   "mean_thoughts_when_answered": 36.1,
+   "repeat_share": 0.192,
+   "mean_G": 0.6
+  },
+  "fixed G=1.0": {
+   "answered": 0.667,
+   "mean_thoughts_when_answered": 34.7,
+   "repeat_share": 0.135,
+   "mean_G": 1.0
+  },
+  "fixed G=2.0": {
+   "answered": 0.708,
+   "mean_thoughts_when_answered": 35.8,
+   "repeat_share": 0.081,
+   "mean_G": 2.0
+  },
+  "fixed G=4.0": {
+   "answered": 0.695,
+   "mean_thoughts_when_answered": 35.4,
+   "repeat_share": 0.06,
+   "mean_G": 4.0
+  },
+  "fixed G=8.0": {
+   "answered": 0.693,
+   "mean_thoughts_when_answered": 35.0,
+   "repeat_share": 0.047,
+   "mean_G": 8.0
+  },
+  "fixed G=16.0": {
+   "answered": 0.72,
+   "mean_thoughts_when_answered": 35.6,
+   "repeat_share": 0.037,
+   "mean_G": 16.0
+  },
+  "adaptive (G 0 -> 2 as progress stalls)": {
+   "answered": 0.608,
+   "mean_thoughts_when_answered": 36.4,
+   "repeat_share": 0.133,
+   "mean_G": 1.142
+  },
+  "adaptive (G 0 -> 8 as progress stalls)": {
+   "answered": 0.645,
+   "mean_thoughts_when_answered": 36.9,
+   "repeat_share": 0.074,
+   "mean_G": 4.505
+  },
+  "gated, G=0.6": {
+   "answered": 0.63,
+   "mean_thoughts_when_answered": 34.4,
+   "repeat_share": 0.211,
+   "mean_G": 0.6
+  },
+  "adaptive + gated": {
+   "answered": 0.665,
+   "mean_thoughts_when_answered": 35.6,
+   "repeat_share": 0.149,
+   "mean_G": 1.102
+  },
+  "adaptive, inverted (progress raises G)": {
+   "answered": 0.573,
+   "mean_thoughts_when_answered": 32.4,
+   "repeat_share": 0.26,
+   "mean_G": 0.841
+  }
+ },
+ "boost": {
+  "none": {
+   "answered": 0.565,
+   "mean_thoughts_when_answered": 32.5,
+   "repeat_share": 0.403,
+   "mean_G": 0.0
+  },
+  "fixed G=0.1": {
+   "answered": 0.647,
+   "mean_thoughts_when_answered": 32.1,
+   "repeat_share": 0.344,
+   "mean_G": 0.1
+  },
+  "fixed G=0.3": {
+   "answered": 0.677,
+   "mean_thoughts_when_answered": 31.7,
+   "repeat_share": 0.266,
+   "mean_G": 0.3
+  },
+  "fixed G=0.6": {
+   "answered": 0.752,
+   "mean_thoughts_when_answered": 31.0,
+   "repeat_share": 0.186,
+   "mean_G": 0.6
+  },
+  "fixed G=1.0": {
+   "answered": 0.765,
+   "mean_thoughts_when_answered": 31.0,
+   "repeat_share": 0.141,
+   "mean_G": 1.0
+  },
+  "fixed G=2.0": {
+   "answered": 0.79,
+   "mean_thoughts_when_answered": 30.7,
+   "repeat_share": 0.075,
+   "mean_G": 2.0
+  },
+  "fixed G=4.0": {
+   "answered": 0.772,
+   "mean_thoughts_when_answered": 31.2,
+   "repeat_share": 0.052,
+   "mean_G": 4.0
+  },
+  "fixed G=8.0": {
+   "answered": 0.792,
+   "mean_thoughts_when_answered": 32.2,
+   "repeat_share": 0.039,
+   "mean_G": 8.0
+  },
+  "fixed G=16.0": {
+   "answered": 0.785,
+   "mean_thoughts_when_answered": 31.4,
+   "repeat_share": 0.03,
+   "mean_G": 16.0
+  },
+  "adaptive (G 0 -> 2 as progress stalls)": {
+   "answered": 0.748,
+   "mean_thoughts_when_answered": 33.3,
+   "repeat_share": 0.135,
+   "mean_G": 1.0
+  },
+  "adaptive (G 0 -> 8 as progress stalls)": {
+   "answered": 0.728,
+   "mean_thoughts_when_answered": 34.5,
+   "repeat_share": 0.077,
+   "mean_G": 4.148
+  },
+  "gated, G=0.6": {
+   "answered": 0.762,
+   "mean_thoughts_when_answered": 31.1,
+   "repeat_share": 0.214,
+   "mean_G": 0.6
+  },
+  "adaptive + gated": {
+   "answered": 0.77,
+   "mean_thoughts_when_answered": 32.3,
+   "repeat_share": 0.158,
+   "mean_G": 0.981
+  },
+  "adaptive, inverted (progress raises G)": {
+   "answered": 0.672,
+   "mean_thoughts_when_answered": 30.6,
+   "repeat_share": 0.262,
+   "mean_G": 0.939
+  }
+ },
+ "meta": {
+  "worlds": 5,
+  "questions_per_world": 80,
+  "seconds": 29.8
+ }
+}
