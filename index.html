@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gating Twins</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3efe6;--ink:#1c1a17;--muted:#6d665b;--panel:#e9e3d6;--rule:#d4cab6;--a:#c8553d;--b:#2f7f86;--warm:#e2a03f;--cool:#8f9db0;--x:#9b2d20}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#191816;--ink:#eee7d9;--muted:#a39a8a;--panel:#23201c;--rule:#3a352d;--a:#ff7a5c;--b:#4fb3bb;--warm:#d39a35;--cool:#56606e;--x:#ff6b57}}
+:root[data-theme="dark"]{--paper:#191816;--ink:#eee7d9;--muted:#a39a8a;--panel:#23201c;--rule:#3a352d;--a:#ff7a5c;--b:#4fb3bb;--warm:#d39a35;--cool:#56606e;--x:#ff6b57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14.5px/1.55 "IBM Plex Mono",ui-monospace,monospace}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 24px}
+header{padding-top:22px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:29px;margin:0 0 4px}
+.sub{color:var(--muted);max-width:860px;margin:0 0 12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-bottom:20px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:0 16px}header,footer{padding-left:16px;padding-right:16px}}
+.board{background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden;align-self:start;position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:16px;margin:0 0 8px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+select,input[type=range]{font:inherit;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;max-width:175px}
+input[type=range]{width:150px;padding:0;accent-color:var(--b)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-size:13px;background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:6px 11px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.row span:nth-child(odd){color:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.banner{position:absolute;left:12px;top:12px;background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:5px 10px;font-size:13px}
+footer{color:var(--muted);font-size:12.5px;padding-bottom:28px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gating twins</h1>
+  <p class="sub">A thinker made of associations. Each step its strongest associations surface; a gate decides which one becomes the next thought. Two copies share the same world, the same question and the same noise. At step 3 the twin makes one different decision. Watch whether the trains of thought part ways, and whether both still reach the question's answer.</p>
+</header>
+<main>
+  <div class="board"><canvas id="cv" width="1200" height="800" aria-label="Concept map with two trains of thought"></canvas><div class="banner" id="banner">…</div></div>
+  <aside>
+    <div class="card">
+      <h2>The thinker</h2>
+      <label>Gate <select id="gate">
+        <option value="flow">flow (no gate)</option>
+        <option value="boost">boost (a yes)</option>
+        <option value="veto">veto only (free won't)</option>
+        <option value="veto_self" selected>veto, set by recent thoughts</option>
+        <option value="veto_unease">veto + unease opens it</option>
+        <option value="boost_self">boost, set by recent thoughts</option>
+      </select></label>
+      <label>Twin at step 3 <select id="flip">
+        <option value="gate" selected>gate rejects the thought</option>
+        <option value="input">the thought never surfaces</option>
+        <option value="none">does the same (control)</option>
+      </select></label>
+      <label>Speed <input type="range" id="speed" min="1" max="20" value="5"></label>
+      <div class="btns"><button id="newq">New question</button><button class="ghost" id="again">Replay</button><button class="ghost" id="pause">Pause</button></div>
+    </div>
+    <div class="card">
+      <h2>Two trains</h2>
+      <div class="row">
+        <span><span class="sw" style="background:var(--a)"></span>you</span><b id="sa">–</b>
+        <span><span class="sw" style="background:var(--b)"></span>twin</span><b id="sb">–</b>
+        <span>later thoughts shared</span><b id="ov">–</b>
+        <span>step</span><b id="st">–</b>
+      </div>
+      <p class="note">Dots are concepts, warmer = closer to the question. Older thoughts fade. Rings: what surfaced this step. ✕: what the gate rejected. Star: the answer.</p>
+    </div>
+    <div class="card">
+      <h2>What the full runs found</h2>
+      <p class="note" style="margin:0">400 questions, Python version (<code>experiments/run.py</code>): flow almost never answers; a veto that follows content steers almost as well as a yes; one decision reshapes the next ~5 thoughts reproducibly, then the question pulls the train back. Details in the README.</p>
+    </div>
+  </aside>
+</main>
+<footer>Ported from <code>gating/thinker.py</code>; the numbers in the README come from the Python version. <a href="https://github.com/anttiluode/GatingAsConsciousnessClaude">github.com/anttiluode/GatingAsConsciousnessClaude</a> · sibling: <a href="https://github.com/anttiluode/GatingAsConsciousness">GatingAsConsciousness</a> (Astra)</footer>
+<script>
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// hash noise: a pure function of (seed, step, concept, kind), so twins share it
+const M64=(1n<<64n)-1n;
+function mix(z){z=(z+0x9E3779B97F4A7C15n)&M64;z=((z^(z>>30n))*0xBF58476D1CE4E5B9n)&M64;z=((z^(z>>27n))*0x94D049BB133111EBn)&M64;return z^(z>>31n)}
+const NC=new Map();
+function noise(seed,t,c,k){const key=seed*1e9+t*1e5+c*10+k;let v=NC.get(key);if(v!==undefined)return v;
+  const h=mix(mix(mix(mix(BigInt(seed))^BigInt(t))^BigInt(c))^BigInt(k));const u1=(Number(h>>11n)+1)/(2**53+1),u2=Number(mix(h)>>11n)/2**53;
+  v=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);NC.set(key,v);return v}
+
+const N=300,D=6;let X,SIM,NB,WT,P2,S0,TGT,qseed=1,worldSeed=1;
+function buildWorld(){const r=mulberry(worldSeed*7717);const g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+  X=Array.from({length:N},()=>{const v=Array.from({length:D},g);const n=Math.hypot(...v);return v.map(a=>a/n)});
+  SIM=X.map(a=>X.map(b=>a.reduce((s,ai,i)=>s+ai*b[i],0)));NB=[];WT=[];
+  for(let i=0;i<N;i++){const ord=[...Array(N).keys()].sort((p,q)=>SIM[i][q]-SIM[i][p]);const near=ord.slice(1,6),far=[];
+    while(far.length<2){const j=Math.floor(r()*N);if(j!==i&&!near.includes(j)&&!far.includes(j))far.push(j)}
+    const nb=[...near,...far],w=nb.map(j=>.5+.5*SIM[i][j]);w[Math.floor(r()*nb.length)]+=1;NB.push(nb);WT.push(w)}
+  // 2D layout: first two principal directions
+  const C=Array.from({length:D},(_,a)=>Array.from({length:D},(_,b)=>X.reduce((s,x)=>s+x[a]*x[b],0)));
+  const pc=[];for(let k=0;k<2;k++){let v=Array.from({length:D},()=>r()-.5);for(let it=0;it<60;it++){let u=C.map(row=>row.reduce((s,c,j)=>s+c*v[j],0));for(const p of pc){const d=u.reduce((s,x,j)=>s+x*p[j],0);u=u.map((x,j)=>x-d*p[j])}const n=Math.hypot(...u);v=u.map(x=>x/n)}pc.push(v)}
+  const raw=X.map(x=>pc.map(p=>x.reduce((s,xi,j)=>s+xi*p[j],0)));const mx=[0,1].map(k=>Math.max(...raw.map(p=>Math.abs(p[k]))));
+  P2=raw.map(p=>[600+p[0]/mx[0]*540,400+p[1]/mx[1]*360])}
+function reach(s,t){const seen=new Set([s]),q=[s];for(let i=0;i<q.length;i++)for(const u of NB[q[i]])if(!seen.has(u)){seen.add(u);q.push(u)}return seen.has(t)}
+function newQuestion(){const r=mulberry(qseed*31+worldSeed);while(true){const s=Math.floor(r()*N),t=Math.floor(r()*N);if(SIM[s][t]<-.3&&reach(s,t)){S0=s;TGT=t;return}}}
+
+class Thinker{
+  constructor(gate,seed){this.gate=gate;this.seed=seed;this.cur=S0;this.path=[S0];this.sup=new Map([[S0,10]]);this.t=0;this.best=-9;this.since=0;this.vetoes=0;this.done=false;this.last={surf:[],rej:[]};
+    this.self=["veto_self","veto_unease","boost_self"].includes(gate)}
+  rel(t,c,k=2){return SIM[c][TGT]+.25*noise(this.seed,t,c,k)}
+  choose(t,surf,gateRm){const g=this.gate,rej=[];
+    if(g==="flow")return[surf[0][1],rej];
+    if(g.startsWith("boost")){let best=null,arg=null;for(const[sv,c]of surf){if(gateRm.has(c)||(g==="boost_self"&&(this.sup.get(c)??-1)>t)){rej.push(c);continue}const v=sv+1.5*this.rel(t,c);if(best===null||v>best){best=v;arg=c}}return[arg??surf[0][1],rej]}
+    const rc=this.rel(t,this.cur,3);
+    for(const[,c]of surf){if(gateRm.has(c)||(this.self&&(this.sup.get(c)??-1)>t)){rej.push(c);continue}
+      if(this.rel(t,c)>=rc-.05)return[c,rej];rej.push(c)}
+    const allowed=surf.map(x=>x[1]).filter(c=>!gateRm.has(c));return[allowed[0]??surf[0][1],rej]}
+  step(flip){if(this.done)return;const t=this.t;if(this.cur===TGT||t>=80){this.done=true;return}
+    let K=3;if(this.gate==="veto_unease")K=Math.min(NB[this.cur].length,3+Math.floor(this.since/3));
+    const nb=NB[this.cur],w=WT[this.cur];const s=nb.map((c,i)=>[w[i]+.3*noise(this.seed,t,c,1),c]).sort((a,b)=>b[0]-a[0]);
+    const removed=new Set(),gateRm=new Set();
+    if(flip&&flip!=="none"){const pick=this.choose(t,s.slice(0,K),new Set())[0];(flip==="gate"?gateRm:removed).add(pick)}
+    const surf=s.filter(x=>!removed.has(x[1])).slice(0,K);const[nxt,rej]=this.choose(t,surf,gateRm);
+    this.vetoes+=rej.length;this.last={surf:surf.map(x=>x[1]),rej};
+    if(this.self){for(const c of gateRm)this.sup.set(c,t+10);this.sup.set(nxt,t+10)}
+    const r=SIM[nxt][TGT];if(r>this.best+1e-9){this.best=r;this.since=0}else this.since++;
+    this.cur=nxt;this.path.push(nxt);this.t++;if(this.cur===TGT)this.done=true}
+}
+const cv=$("cv"),ctx=cv.getContext("2d");let A,B,paused=false,acc=0,runSeed=1;
+function start(){A=new Thinker($("gate").value,runSeed);B=new Thinker($("gate").value,runSeed)}
+function tick(){if(A.done&&B.done)return;const t=Math.max(A.t,B.t);A.step(null);B.step(B.t===3?$("flip").value:null)}
+function draw(){
+  const pap=css("--paper"),ink=css("--ink"),warm=css("--warm"),cool=css("--cool"),ca=css("--a"),cb=css("--b"),xr=css("--x"),mu=css("--muted");
+  ctx.fillStyle=pap;ctx.fillRect(0,0,1200,800);
+  ctx.strokeStyle=mu;ctx.globalAlpha=.12;ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<N;i++)for(const j of NB[i]){ctx.moveTo(...P2[i]);ctx.lineTo(...P2[j])}ctx.stroke();ctx.globalAlpha=1;
+  for(let i=0;i<N;i++){const r=(SIM[i][TGT]+1)/2;ctx.fillStyle=r>.5?warm:cool;ctx.globalAlpha=.25+.75*Math.abs(r-.5)*2;ctx.beginPath();ctx.arc(...P2[i],4,0,7);ctx.fill()}ctx.globalAlpha=1;
+  for(const[T,col,off]of[[A,ca,-2],[B,cb,2]]){ctx.strokeStyle=col;ctx.lineCap="round";const L=T.path.length;
+    for(let i=1;i<L;i++){const age=L-1-i;ctx.globalAlpha=Math.max(.06,1-age/14);ctx.lineWidth=age<14?3.2:1.5;const p=T.path[i-1],q=T.path[i];
+      ctx.beginPath();ctx.moveTo(P2[p][0]+off,P2[p][1]+off);ctx.lineTo(P2[q][0]+off,P2[q][1]+off);ctx.stroke()}ctx.globalAlpha=1;
+    for(const c of T.last.surf){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(P2[c][0]+off,P2[c][1]+off,10,0,7);ctx.stroke()}
+    ctx.strokeStyle=xr;ctx.lineWidth=3;for(const c of T.last.rej){const[x,y]=P2[c];ctx.beginPath();ctx.moveTo(x-7,y-7);ctx.lineTo(x+7,y+7);ctx.moveTo(x+7,y-7);ctx.lineTo(x-7,y+7);ctx.stroke()}
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(P2[T.cur][0]+off,P2[T.cur][1]+off,8,0,7);ctx.fill()}
+  ctx.fillStyle=ink;ctx.beginPath();const[sx,sy]=P2[S0];ctx.rect(sx-6,sy-6,12,12);ctx.fill();
+  const[tx,ty]=P2[TGT];ctx.beginPath();for(let k=0;k<10;k++){const r=k%2?7:16,a=-Math.PI/2+k*Math.PI/5;ctx.lineTo(tx+r*Math.cos(a),ty+r*Math.sin(a))}ctx.closePath();ctx.fill();
+  const lab=T=>T.cur===TGT?`answered in ${T.t} steps`:T.t>=80?"did not reach it":`thinking… (${T.vetoes} rejections)`;
+  $("sa").textContent=lab(A);$("sb").textContent=lab(B);$("st").textContent=Math.max(A.t,B.t);
+  const a=new Set(A.path.slice(4)),b=new Set(B.path.slice(4));const u=new Set([...a,...b]);let i=0;for(const c of a)if(b.has(c))i++;
+  $("ov").textContent=u.size?`${Math.round(100*i/u.size)}%`:"–";
+  const diff=A.path.length>4&&B.path.length>4&&A.path[4]!==B.path[4];
+  $("banner").textContent=Math.max(A.t,B.t)<4?"same thoughts so far…":diff?"step 3: the twin decided differently":"step 3: no difference in the next thought";
+}
+function loop(){if(!paused){acc+=+$("speed").value/20;while(acc>=1){tick();acc-=1}}draw();requestAnimationFrame(loop)}
+$("newq").onclick=()=>{qseed++;runSeed++;newQuestion();start()};$("again").onclick=start;
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Resume":"Pause"};
+$("gate").onchange=start;$("flip").onchange=start;
+buildWorld();newQuestion();start();loop();
+</script>
+</body>
+</html>
