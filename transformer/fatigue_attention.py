@@ -94,6 +94,12 @@ def fatigue_attention(module, query, key, value, attention_mask, scaling=None, d
     scores = torch.matmul(query, key.transpose(2, 3)) * scaling
     if attention_mask is not None:
         scores = scores + attention_mask[:, :, :, : key.shape[-2]]
+    elif query.shape[-2] > 1:
+        # a custom attention function may be handed no mask: apply causality ourselves
+        q_len, k_len = query.shape[-2], key.shape[-2]
+        qpos = torch.arange(k_len - q_len, k_len, device=scores.device)[:, None]
+        kpos = torch.arange(k_len, device=scores.device)[None, :]
+        scores = scores.masked_fill(kpos > qpos, torch.finfo(scores.dtype).min)
     b = STATE.bias(key.shape[-2], scores.device, scores.dtype)
     if b is not None:
         scores = scores + b
