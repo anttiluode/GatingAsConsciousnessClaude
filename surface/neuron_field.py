@@ -20,8 +20,9 @@ Heads (Martinotti: "a real gate can say no"):
   refr tokens (it cannot be clamped again), then S_h starts over.
 
 Global, with the safe sign (E5, E6, and E8's real run in the browser):
-  rep   recent share of tokens that repeat a 4-gram
-  stuck -> the neuron side lets go harder:     G_eff = G * exp(kappa * (rep - rep0))
+  rep   recent share of tokens that repeat a 4-gram seen in the last 64 tokens (not the
+        whole conversation: an assistant's stock phrases would make everything look stale)
+  stuck -> the neuron side lets go harder:     G_eff = G * min(2, exp(kappa * (rep - rep0)))
         -> the attention side clamps less:     theta_eff = theta_h * exp(kappa_h * (rep - rep0))
   (E8 did the opposite on attention and ran away into "wonder wonder wonder".)
 
@@ -42,7 +43,7 @@ import numpy as np
 
 DEFAULTS = dict(G=1.0, tau=8.0, lam=0.7, theta=5.0, beta=0.3, tau_q=20.0, quiet=0.5, m_tc=200.0, g_max=1.5,
                 lam_h=0.7, theta_h=6.0, clamp_k=3, refr=6, kappa=2.0, kappa_h=2.0, ngram=4, rep_tc=10.0,
-                rep0=0.1, eps=1e-6, a_clip=2.0)
+                rep0=0.1, eps=1e-6, a_clip=2.0, rep_window=64, boost_max=2.0)
 
 
 class NeuronField:
@@ -66,7 +67,7 @@ class NeuronField:
 
     def G_eff(self):
         if self.mode in ("full", "full_loop", "shuffled"):
-            return self.p["G"] * np.exp(self.p["kappa"] * (self.rep - self.p["rep0"]))
+            return self.p["G"] * min(self.p["boost_max"], np.exp(self.p["kappa"] * (self.rep - self.p["rep0"])))
         return self.p["G"]
 
     def gains(self):
@@ -97,6 +98,20 @@ class NeuronField:
             self.n_loops += 1
         return fg, hg, loop
 
+    def rest(self, n):
+        """n token-steps pass without this field's units being driven (e.g. while the user's
+        message is read in one pass): fatigue recovers, facilitation and clamps run down."""
+        if n <= 0:
+            return
+        p = self.p
+        self.f = self.f * np.exp(-n / p["tau"])
+        self.s = self.s * p["lam"] ** n
+        self.S = self.S * p["lam_h"] ** n
+        left = np.maximum(0, self.clamp - n)
+        self.refr = np.where((self.clamp > 0) & (left == 0), np.maximum(0, p["refr"] - (n - self.clamp)),
+                             np.maximum(0, self.refr - n))
+        self.clamp = left
+
     def observe(self, ffn_act, head_act, token):
         """ffn_act [B, I], head_act [B, H]: the newest position's activities; token: what came out."""
         p = self.p
@@ -115,7 +130,7 @@ class NeuronField:
         stale = False
         if len(self.gen) >= n:
             tail = self.gen[-n:]
-            hist = self.gen[:-1]
+            hist = self.gen[-p["rep_window"] - 1:-1]          # recent tokens only
             stale = any(hist[i:i + n] == tail for i in range(len(hist) - n + 1))
         self.rep += ((1.0 if stale else 0.0) - self.rep) / p["rep_tc"]
         if self.mode in ("off", "yoked"):

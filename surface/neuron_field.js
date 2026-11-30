@@ -4,7 +4,7 @@
 export const NDEFAULTS = {
   G: 1.0, tau: 8.0, lam: 0.7, theta: 5.0, beta: 0.3, tau_q: 20.0, quiet: 0.5, m_tc: 200.0, g_max: 1.5,
   lam_h: 0.7, theta_h: 6.0, clamp_k: 3, refr: 6, kappa: 2.0, kappa_h: 2.0, ngram: 4, rep_tc: 10.0,
-  rep0: 0.1, eps: 1e-6, a_clip: 2.0,
+  rep0: 0.1, eps: 1e-6, a_clip: 2.0, rep_window: 64, boost_max: 2.0,
 };
 
 export class NeuronField {
@@ -24,7 +24,7 @@ export class NeuronField {
   Geff() {
     const p = this.p;
     return (this.mode === 'full' || this.mode === 'full_loop' || this.mode === 'shuffled')
-      ? p.G * Math.exp(p.kappa * (this.rep - p.rep0)) : p.G;
+      ? p.G * Math.min(p.boost_max, Math.exp(p.kappa * (this.rep - p.rep0))) : p.G;
   }
 
   gains() {
@@ -54,6 +54,19 @@ export class NeuronField {
     return { fg, hg, loop };
   }
 
+  // n steps pass without driving the units (the user's message read in one pass): recovery
+  rest(n) {
+    if (n <= 0) return;
+    const p = this.p, d = Math.exp(-n / p.tau), ls = Math.pow(p.lam, n), lh = Math.pow(p.lam_h, n);
+    for (let i = 0; i < this.f.length; i++) { this.f[i] *= d; this.s[i] *= ls; }
+    for (let i = 0; i < this.S.length; i++) {
+      this.S[i] *= lh;
+      const left = Math.max(0, this.clamp[i] - n);
+      this.refr[i] = (this.clamp[i] > 0 && left === 0) ? Math.max(0, p.refr - (n - this.clamp[i])) : Math.max(0, this.refr[i] - n);
+      this.clamp[i] = left;
+    }
+  }
+
   observe(ffnAct, headAct, token) {
     const { B, I, H, p } = this;
     if (this.m === null) {
@@ -67,7 +80,7 @@ export class NeuronField {
     const N = p.ngram;
     let stale = false;
     if (this.gen.length >= N) {
-      const tail = this.gen.slice(-N).join(','), hist = this.gen.slice(0, -1);
+      const tail = this.gen.slice(-N).join(','), hist = this.gen.slice(Math.max(0, this.gen.length - 1 - p.rep_window), -1);
       for (let i = 0; i + N <= hist.length && !stale; i++) if (hist.slice(i, i + N).join(',') === tail) stale = true;
     }
     this.lastStale = stale;

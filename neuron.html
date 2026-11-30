@@ -48,7 +48,7 @@ a{color:inherit}code{font-size:12.5px}
 <body>
 <header>
   <h1>Tired neurons</h1>
-  <p class="sub">Qwen2.5-0.5B in your browser, with the tiredness inside it instead of on the words. In seven middle layers, every feed-forward unit (4,864 per layer) tires when it has fired well above its own usual level for several tokens in a row, and units that have stayed quiet become a little easier to fire. Every attention head can be clamped to silence for a few tokens when it has run hot, then can't be clamped again for a while: a gate that can say no. When Qwen starts repeating itself, the units let go harder and the heads clamp less.</p>
+  <p class="sub">Qwen2.5-0.5B in your browser, with the tiredness inside it instead of on the words. In seven middle layers, every feed-forward unit (4,864 per layer) tires when it has fired well above its own usual level for several tokens in a row, and units that have stayed quiet become a little easier to fire. Every attention head can be clamped to silence for a few tokens when it has run hot, then can't be clamped again for a while: a gate that can say no. When Qwen starts repeating itself (within the last 64 tokens), the units let go harder, at most twice as hard, and the heads clamp less. Reading your message counts as time passing, so the units rest. When the conversation no longer fits, the oldest turns are forgotten, but the neurons keep their tiredness.</p>
 </header>
 <main>
   <div class="board">
@@ -108,7 +108,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const status = t => { $('status').textContent = t; };
 const SYSTEM = 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.';
 const AUTO = 'Go on. Say something you have not said yet.';
-const MAX_CTX = 3000;
+const MAX_CTX = +new URLSearchParams(location.search).get('ctx') || 3000;
 let session = null, tok = null, C = null, ep = 'wasm';
 let field = null, kv = [], past = 0, pending = [], history = [];
 let busy = false, stopFlag = false, stopIds = new Set();
@@ -226,16 +226,34 @@ async function feedOnly(ids) {
   if (ids.length) await forward(ids, ones, hones);
 }
 
+// when the words no longer fit, forget the oldest turns (rebuild the cache from the newest ones);
+// the neurons keep their tiredness: the field is not reset
+async function roll(need) {
+  kv.forEach(free);
+  kv = Array.from({ length: 2 * C.L }, () => new ort.Tensor('float32', new Float32Array(0), [1, C.nkv, 0, C.hd]));
+  past = 0;
+  const sys = enc('<|im_start|>system\n' + SYSTEM + '<|im_end|>\n');
+  const turns = history.map(h => enc('<|im_start|>user\n' + h.user + '<|im_end|>\n<|im_start|>assistant\n' + h.reply + '<|im_end|>\n'));
+  let keep = 0, total = sys.length + need;
+  for (let i = turns.length - 1; i >= 0 && total + turns[i].length < MAX_CTX * 0.6; i--) { total += turns[i].length; keep++; }
+  await feedOnly(sys.concat(...turns.slice(turns.length - keep)));
+  pending = [];
+  addTurn('auto', `[the words no longer fit: forgot the oldest ${turns.length - keep} of ${turns.length} turns. The neurons keep their tiredness.]`);
+}
+
 async function answer(text, role, label) {
   const box = addTurn(role === 'auto' ? 'auto' : 'user', text);
-  let ids = pending.concat(enc('<|im_start|>user\n' + text + '<|im_end|>\n<|im_start|>assistant\n'));
+  const maxTok = +$('maxtok').value;
+  const userIds = enc('<|im_start|>user\n' + text + '<|im_end|>\n<|im_start|>assistant\n');
+  if (past + pending.length + userIds.length + maxTok > MAX_CTX) await roll(userIds.length + maxTok);
+  let ids = pending.concat(userIds);
   const out = addTurn('model', '', label);
   const made = [];
-  const maxTok = +$('maxtok').value;
   for (let step = 0; step < maxTok && !stopFlag; step++) {
-    if (past + ids.length > MAX_CTX) { out.textContent += '\n[context full — start a new conversation]'; stopFlag = true; break; }
+    if (past + ids.length > MAX_CTX) break;
     const t0 = performance.now();
     Object.assign(field.p, { G: +$('G').value, theta: +$('theta').value, theta_h: +$('thetah').value });
+    if (ids.length > 1) field.rest(ids.length - 1);    // reading a message is time passing: recovery
     const { fg, hg } = field.gains();
     const r = await forward(ids, fg, hg);
     const nxt = pick(r.logits);
@@ -262,7 +280,7 @@ async function turn(text, role) {
   } catch (e) { addTurn('auto', '[error: ' + e.message + ']'); console.error(e); }
   busy = false; $('send').disabled = false; $('stop').disabled = true; $('replay').disabled = history.length === 0;
   draw(); stats();
-  if ($('keep').checked && !stopFlag && past < MAX_CTX - 250) setTimeout(() => turn(AUTO, 'auto'), 700);
+  if ($('keep').checked && !stopFlag) setTimeout(() => turn(AUTO, 'auto'), 700);
 }
 
 async function replay() {

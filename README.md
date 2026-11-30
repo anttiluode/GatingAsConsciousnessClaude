@@ -404,6 +404,21 @@ It reports each unit's |activation| and each head's output norm at the newest po
 
 The patch equals NeuronQwen to 7·10⁻⁷ on a stand-in with the stock interface, and the page ran end to end there (headless Chrome, software WebGPU). **The real model has not run in it yet, and the thresholds are set from synthetic activity, not Qwen's.**
 
+**First real run (Antti, browser, Nov 30, ~10 tokens/s on WebGPU).**
+
+- **Neuron tiredness did not produce the E8 word-salad.** Qwen stayed fluent, but over a long conversation it slid into one stock answer. "I'm ready to assist you with any questions or tasks you have" came back turn after turn, whatever was asked.
+- **The repetition signal had pinned to the top.** At 98–100%, G in effect reached ~17. My bug: repetition was checked against the *whole conversation*, so the assistant's stock phrases made everything look stale, and the "let go harder" rule ran away on the neuron side too.
+- **Lowering G changed it.** Antti set G to 0.4: the curves came back, the heads started clamping again, repetition fell to 2%, and the stock sentence stopped. The answers were still evasive ("please provide instructions").
+- **One within-turn loop was not broken.** At G = 1, a list of countries became "United Kingdom" thirty times.
+
+Read with care, the stuck state looks like what's left when the units that carry specific content are tired: the model's most practiced script.
+
+Fixed after the run:
+- repetition is judged within the last 64 tokens;
+- G in effect is capped at 2× the slider;
+- reading the user's message counts as time passing, so units recover;
+- when the conversation no longer fits, the oldest turns are forgotten instead of the chat stopping. The neurons keep their tiredness across the forgetting.
+
 **The experiment for your GPU** (`experiments/neuron_qwen.py`). Conditions: off, token (E8's surface), neuron, full, full + inner loop, shuffled, yoked. Two tasks:
 
 - eight loop-prone open prompts, including "i wonder" and the Chinese poem that looped in Astra's chat: repetition share, distinct bigrams, longest repeating cycle, and the texts, saved for reading;
@@ -471,7 +486,9 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | not yet run (E8) | the steer and pace experiments on a real model |
 | verified (E9) | the neuron forward equals HF Qwen2 at gain 1 (3e-7); unit/head gains and the inner loop act as specified; the browser neuron patch equals it (7e-7); JS field = Python field (6e-8) |
 | verified, synthetic only (E9) | units that start looping tire to gain ~0.34 within 20 tokens, others stay ~0.95 |
-| not yet run (E9) | everything on the real model: does neuron fatigue break the loops token fatigue made worse? |
+| observed (E9, one real browser run) | neuron fatigue kept Qwen fluent but, with a whole-conversation repetition signal and an uncapped boost, drove it into one stock answer (G in effect ~17); lowering G restored varied replies; a within-turn list loop ("United Kingdom" x30) was not broken at G = 1 |
+| fixed (E9) | repetition window 64 tokens, boost capped at 2x, rest while reading, rolling context that keeps the neurons' state |
+| not yet run (E9) | the controlled comparison on the real model (experiments/neuron_qwen.py) |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
