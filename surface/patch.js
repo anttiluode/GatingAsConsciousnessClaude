@@ -82,7 +82,15 @@ function valueInfo(name, elem, dims) {   // dims: numbers or strings (symbolic)
 }
 
 // ---- the patch -------------------------------------------------------------------------------
-export function patchModel(bytes, nLayers) {
+// opts.neurons = { band: [layer indices], inter: I, hidden: D } additionally gives the E9 gates:
+//   inputs  ffn_gain [B, I]   multiplies each feed-forward unit before down_proj, band layers
+//           head_gain [B, D]  multiplies the attention output before o_proj (one value per head,
+//                             repeated over that head's dimensions by the caller)
+//   outputs ffn_act [B, I]    |unit activation| at the newest position
+//           head_out [B, D]   attention output at the newest position (per-head norms: caller)
+// down_proj is found as the matrix product whose constant weight is I x D (MatMul) or K=I, N=D
+// (MatMulNBits); o_proj as the first D x D product after each layer's attention Softmax.
+export function patchModel(bytes, nLayers, opts = {}) {
   const b = bytes;
   const top = fields(b, 0, b.length);
   const g = top.find(x => x.f === 7);
@@ -108,6 +116,40 @@ export function patchModel(bytes, nLayers) {
       (fused.length ? ` (the graph uses fused attention: ${fused.join(', ')})` : '') + '; cannot place the surface');
   }
   const P = '_surface_';
+  const nInfo = nodes.map(x => {
+    const nf = fields(b, x.ds, x.de);
+    const op = nf.find(y => y.f === 4), dom = nf.find(y => y.f === 7);
+    const attrs = {};
+    for (const a of nf.filter(y => y.f === 5)) {
+      const af = fields(b, a.ds, a.de); const nm = af.find(y => y.f === 1), iv = af.find(y => y.f === 3);
+      if (nm && iv) attrs[str(b, nm)] = varint(b, iv.ds)[0];
+    }
+    return { op: op ? str(b, op) : '', dom: dom ? str(b, dom) : '', ins: nf.filter(y => y.f === 1).map(y => str(b, y)), nf, attrs };
+  });
+  let downIdx = [], oIdx = [];
+  const NE = opts.neurons;
+  if (NE) {
+    const dims = new Map();
+    for (const x of gf.filter(x => x.f === 5)) {
+      const tf = fields(b, x.ds, x.de); const nm = tf.find(y => y.f === 8);
+      const d = [];
+      for (const y of tf.filter(y => y.f === 1)) {
+        if (y.w === 0) d.push(varint(b, y.ds)[0]);
+        else { let p = y.ds; while (p < y.de) { let v; [v, p] = varint(b, p); d.push(v); } }
+      }
+      if (nm) dims.set(str(b, nm), d);
+    }
+    const shapeOf = n => n.op === 'MatMulNBits' ? [n.attrs.K, n.attrs.N]
+      : (n.op === 'MatMul' && dims.has(n.ins[1]) ? dims.get(n.ins[1]) : null);
+    nInfo.forEach((n, i) => { const sh = shapeOf(n); if (sh && sh[0] === NE.inter && sh[1] === NE.hidden) downIdx.push(i); });
+    softmaxIdx.forEach((si, l) => {
+      const end = l + 1 < softmaxIdx.length ? softmaxIdx[l + 1] : nInfo.length;
+      for (let i = si + 1; i < end; i++) { const sh = shapeOf(nInfo[i]); if (sh && sh[0] === NE.hidden && sh[1] === NE.hidden) { oIdx.push(i); break; } }
+    });
+    if (downIdx.length !== nLayers || oIdx.length !== nLayers)
+      throw new Error(`neuron gates: found ${downIdx.length} down_proj and ${oIdx.length} o_proj products for ${nLayers} layers`);
+  }
+
   const inits = [], newNodes = new Map(), after = new Map();
   inits.push(tensorInt64(P + 'last', [], [-1]));
   if (opset >= 18) inits.push(tensorInt64(P + 'axes01', [2], [0, 1]));
@@ -135,6 +177,33 @@ export function patchModel(bytes, nLayers) {
     if (l === nLayers - 1) post.push(node('Mul', [acc, P + 'invL'], ['received'], `${P}final`));
     newNodes.set(ni, [...pre, sm, ...post]);
   });
+  if (NE) {
+    const B = NE.band.length;
+    inits.push(tensorInt64(P + 'pos1', [], [-1]));
+    const rename = (ni, newFirst) => {   // the node with its first input renamed
+      let first = true;
+      return cat(nInfo[ni].nf.map(y => { if (y.f === 1 && first) { first = false; return fStr(1, newFirst); } return b.subarray(y.s, y.e); }));
+    };
+    const ffnRows = [], headRows = [];
+    NE.band.forEach((l, bi) => {
+      inits.push(tensorInt64(P + 'b' + bi, [], [bi]));
+      for (const [kind, idx, gainIn, rows] of [['ffn', downIdx[l], 'ffn_gain', ffnRows], ['head', oIdx[l], 'head_gain', headRows]]) {
+        const x = nInfo[idx].ins[0];
+        const g = `${P}${kind}g${bi}`, y = `${P}${kind}x${bi}`, row = `${P}${kind}row${bi}`;
+        const pre = [node('Gather', [gainIn, P + 'b' + bi], [g], `${P}${kind}gather${bi}`, [attrInt('axis', 0)]),
+                     node('Gather', [x, P + 'pos1'], [kind === 'ffn' ? row + 'raw' : row], `${P}${kind}last${bi}`, [attrInt('axis', 1)])];
+        if (kind === 'ffn') pre.push(node('Abs', [row + 'raw'], [row], `${P}ffnabs${bi}`));
+        pre.push(node('Mul', [x, g], [y], `${P}${kind}mul${bi}`));
+        rows.push(row);
+        const prev = newNodes.get(idx) || [];
+        newNodes.set(idx, [...pre, rename(idx, y), ...prev.slice(1)]);
+      }
+    });
+    // the outputs are stacked right after the last band layer's products
+    const lastL = NE.band[B - 1];
+    newNodes.get(downIdx[lastL]).push(node('Concat', ffnRows, ['ffn_act'], `${P}ffncat`, [attrInt('axis', 0)]));
+    newNodes.get(oIdx[lastL]).push(node('Concat', headRows, ['head_out'], `${P}headcat`, [attrInt('axis', 0)]));
+  }
   // rebuild the graph: every field copied, the Softmax nodes expanded in place, then the extras
   const parts = [];
   let ni = -1;
@@ -148,6 +217,13 @@ export function patchModel(bytes, nLayers) {
   for (const t of inits) parts.push(fLen(5, t));
   parts.push(fLen(11, valueInfo('surface', 1, [nLayers, 'surface_len'])));
   parts.push(fLen(12, valueInfo('received', 1, ['surface_len'])));
+  if (NE) {
+    const B = NE.band.length;
+    parts.push(fLen(11, valueInfo('ffn_gain', 1, [B, NE.inter])));
+    parts.push(fLen(11, valueInfo('head_gain', 1, [B, NE.hidden])));
+    parts.push(fLen(12, valueInfo('ffn_act', 1, [B, NE.inter])));
+    parts.push(fLen(12, valueInfo('head_out', 1, [B, NE.hidden])));
+  }
   // assemble the model in one allocation (the graph holds the weights: copy them only once)
   let glen = 0; for (const p of parts) glen += p.length;
   const out = [];
@@ -155,5 +231,5 @@ export function patchModel(bytes, nLayers) {
     if (x.f === 7) { out.push(cat([key(7, 2), encVarint(glen)])); out.push(...parts); }
     else out.push(b.subarray(x.s, x.e));
   }
-  return { bytes: cat(out), opset, layers: softmaxIdx.length };
+  return { bytes: cat(out), opset, layers: softmaxIdx.length, neurons: !!NE };
 }

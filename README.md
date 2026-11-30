@@ -9,7 +9,7 @@ Antti, Nov 30 2026, lying down half-listening to Robert Sapolsky after a morning
 
 Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter) and models layer-1 circuitry. Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it (E2). E3 puts Astra's layer-1 circuit into this thinker.
 
-Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop) and **[surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html)** (E8: Qwen in your browser with the sheet on its attention; [direct link with the model](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html?model=onnx-community/Qwen2.5-0.5B-Instruct), which loads the stock onnx-community Qwen and adds the surface in your browser).
+Live pages: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side) and **[sheet.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/sheet.html)** (E7: a ring of seesaw units reading a world, running in a loop) and **[surface.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html)** (E8: Qwen in your browser with the sheet on its attention; [direct link with the model](https://anttiluode.github.io/GatingAsConsciousnessClaude/surface.html?model=onnx-community/Qwen2.5-0.5B-Instruct), which loads the stock onnx-community Qwen and adds the surface in your browser) and **[neuron.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/neuron.html?model=onnx-community/Qwen2.5-0.5B-Instruct)** (E9: the same Qwen with tired neurons and heads that can say no, as a streaming chat).
 
 *Do not hype. Do not lie. Just show.* This is a toy. It measures **access**: what gets to shape the next thought. It says nothing about why any of it would feel like something.
 
@@ -371,6 +371,51 @@ python experiments/surface_qwen.py --model Qwen/Qwen2.5-0.5B-Instruct --only ste
 
 What this is, honestly: an instrument. The self-signal (am I repeating myself?) rewards novelty, not truth, so it can't tell a fresh idea from a fresh hallucination. Whether a self-paced surface helps a real model on anything is what the pace runs are for, and the list task only rewards moving on. The next test needs a task where coming back sometimes pays.
 
+**E8, first real run (Antti, browser, Nov 30).** The patch worked on the real onnx-community graph: 24 Softmax nodes found, the surface added, WebGPU, 2,535 tokens of conversation. The behaviour failed, and the failure is the design's: Qwen collapsed into "I wonder here… wonder wonder wonder" while G climbed to ~12. The global knob was wired "repeating raises G". On attention that is a positive feedback loop: repeating → every line Qwen leaned on, the user's question included, goes dark → it can only hear the protected line it is writing → it copies that line → it repeats more. This is E6's tiny-model finding at full scale: tiring attention erases the model's record of where it is. E9 changes where the tiredness lives and flips that sign.
+
+## E9 · Tired neurons, not tired words
+
+Antti, after E8's run: *we are not talking about blocking words at the top. We are talking about blocking neurons, and LLMs have those too. This surface then is neurons, not words.* And: *attention is the column, output is the yes/no. The neurons that did not fire before are weighted more to fire; the ones that did produce output are exhausted. The system runs loops, thinks even with no output.*
+
+**The model** (`surface/neuron_qwen.py`). In a band of middle layers (9–16 of Qwen2.5-0.5B's 24), the forward pass takes two gain inputs:
+
+- `ffn_gain [B, 4864]`: one gain per feed-forward unit, applied to `silu(gate)·up` before `down_proj` mixes it back. These are the neurons.
+- `head_gain [B, 14]`: one gain per attention head, applied before `o_proj`. Heads are where context enters a position, the transformer's nearest thing to the apical tuft, which is where Martinotti cells inhibit.
+
+It reports each unit's |activation| and each head's output norm at the newest position. With every gain at 1 it equals Hugging Face Qwen2 to 3·10⁻⁷ (`surface/test_neuron.py`, random Qwen2 of the same architecture).
+
+**The inner loop.** When any head is saying no this token, the band runs **a second time on the same position** before the upper layers see it. One pass of thinking with no token written. The band's cache keeps its first-pass keys; the layers above see, and cache, the looped state. This is the "return down the layers" from the looped-Qwen thread, triggered by the gate instead of always on. It is in PyTorch only so far.
+
+**The field** (`surface/neuron_field.py`; `surface/neuron_field.js` matches it step for step to 6·10⁻⁸).
+
+- **Units: fired → tired, quiet → easier.** Activity is measured against each unit's own running average, so loud and quiet units are treated fairly. Facilitation `s ← 0.7·s + min(a, 2)` borrows the pyramidal-to-Martinotti synapse: one burst does little, sustained firing builds up. Fatigue is recruited only past `s > 5`, roughly sustained at 1.5× the unit's usual level, so ordinary activity costs nothing. On synthetic activity, units that start looping drop to gain 0.34 within 20 tokens while the rest stay at ~0.95. A unit quiet for a long time gets up to 1.3× gain.
+- **Heads: a gate that can say no.** Once a head's own facilitation passes its threshold, it is clamped to 0 for 3 tokens, then refractory for 6 tokens: it cannot be clamped again yet.
+- **Global, with the safe sign.** When Qwen repeats itself, the unit side lets go harder (`G_eff = G·e^{2(rep−0.1)}`) and the head side clamps *less* (its threshold rises). E8 did the opposite on attention and ran away.
+
+**Controls.** `shuffled` gives the same gain values to the wrong units and heads, the same-values-wrong-places control from Astra's wave and from E7. `yoked` replays another prompt's gain sequence.
+
+**Live chat: [neuron.html](https://anttiluode.github.io/GatingAsConsciousnessClaude/neuron.html?model=onnx-community/Qwen2.5-0.5B-Instruct).** It is the same stock onnx-community Qwen, with the unit and head gates added to its graph in the browser (`surface/patch.js` with `neurons`). down_proj is found as the product whose weight is 4864×896, and o_proj as the first 896×896 product after each layer's attention softmax. It shows:
+
+- tokens streaming as they come;
+- the band's units as strips (dark = tired, teal = rested);
+- the 7×14 heads (red = saying no);
+- G and repetition over time;
+- a replay button that answers your last message again under the current settings.
+
+The patch equals NeuronQwen to 7·10⁻⁷ on a stand-in with the stock interface, and the page ran end to end there (headless Chrome, software WebGPU). **The real model has not run in it yet, and the thresholds are set from synthetic activity, not Qwen's.**
+
+**The experiment for your GPU** (`experiments/neuron_qwen.py`). Conditions: off, token (E8's surface), neuron, full, full + inner loop, shuffled, yoked. Two tasks:
+
+- eight loop-prone open prompts, including "i wonder" and the Chinese poem that looped in Astra's chat: repetition share, distinct bigrams, longest repeating cycle, and the texts, saved for reading;
+- E6's word lists with the exact checker.
+
+```
+python experiments/neuron_qwen.py --model Qwen/Qwen2.5-0.5B-Instruct --only open   # ~10 min
+python experiments/neuron_qwen.py --model Qwen/Qwen2.5-0.5B-Instruct               # + lists, ~30-60 min
+```
+
+What would count: tired neurons lower repetition where tired words raised it, shuffled and yoked don't, and the lists don't lose words. What it can't show: whether the text gets *better*, as opposed to less repetitive. That needs reading the saved texts, or a task with an answer.
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -421,7 +466,12 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified (E8) | ONNX export with dynamic lengths and an empty cache: onnxruntime equals PyTorch to ~4e-7; the 4-bit browser build runs in onnxruntime-web, on WebGPU and CPU |
 | verified (E8) | the JS field equals the Python field step for step (surface difference 0, recovery times 2e-15) |
 | verified (E8) | the in-browser patch of a stock-interface graph equals SurfaceQwen to 5e-7 with a surface applied (tiny stand-in; opset 13 and 18+ forms) |
-| not yet run (E8) | the patch on the real onnx-community Qwen2.5-0.5B graph; the steer and pace experiments on a real model |
+| verified (E8, Antti's browser) | the patch runs on the real onnx-community Qwen2.5-0.5B graph on WebGPU (24 softmaxes found) |
+| verified, negative (E8, one real run) | the self-paced attention surface with "repeating raises G" runs away (G ~12) and locks Qwen into "wonder wonder wonder" |
+| not yet run (E8) | the steer and pace experiments on a real model |
+| verified (E9) | the neuron forward equals HF Qwen2 at gain 1 (3e-7); unit/head gains and the inner loop act as specified; the browser neuron patch equals it (7e-7); JS field = Python field (6e-8) |
+| verified, synthetic only (E9) | units that start looping tire to gain ~0.34 within 20 tokens, others stay ~0.95 |
+| not yet run (E9) | everything on the real model: does neuron fatigue break the loops token fatigue made worse? |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -436,6 +486,8 @@ python experiments/wave.py          # E4, ~15 s (needs matplotlib)
 python experiments/fatigue_gain.py  # E5, ~30 s
 python experiments/pulse_sheet.py   # E7, ~5 min (--quick ~1 min), needs matplotlib for the figure
 python surface/test_surface.py                         # E8 model + field checks, seconds (needs torch + transformers)
+python surface/test_neuron.py                          # E9 model checks
+python experiments/neuron_qwen.py --tiny               # E9 experiment plumbing check
 python experiments/surface_qwen.py --tiny             # E8 experiment plumbing check
 python surface/export_onnx.py --tiny --q4 --out /tmp/w  # E8 export check on a random tiny Qwen2
 python transformer/tiny_list_recall.py   # E6, trains a tiny Qwen2 on CPU (~3 min) or loads the checkpoint; needs torch + transformers

@@ -106,7 +106,7 @@ def main(out):
     qz.process()
     onnx.save_model(qz.model.model, os.path.join(out, "model_q4.onnx"))
     json.dump(dict(num_hidden_layers=L, num_key_value_heads=nkv, num_attention_heads=sq.n_heads,
-                   hidden_size=cfg.hidden_size, head_dim=hd), open(os.path.join(out, "config.json"), "w"))
+                   hidden_size=cfg.hidden_size, head_dim=hd, intermediate_size=cfg.intermediate_size), open(os.path.join(out, "config.json"), "w"))
     # reference: SurfaceQwen with a surface, prefill then one step
     torch.manual_seed(1)
     ids = torch.randint(0, 500, (1, 9))
