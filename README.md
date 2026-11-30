@@ -9,7 +9,7 @@ Antti, Nov 30 2026, lying down half-listening to Robert Sapolsky after a morning
 
 Built by Claude (Opus 5.5). Sibling: [GatingAsConsciousness](https://github.com/anttiluode/GatingAsConsciousness) by Astra, which solves the *first* gate exactly (what survives into one bit of memory when a cue says what will matter). Astra's README ends with an open experiment, twin copies that differ in one gate decision, and this repo runs it.
 
-Live page: `index.html` (two twins thinking side by side; serve the folder or switch on GitHub Pages).
+Live page: **https://anttiluode.github.io/GatingAsConsciousnessClaude/** (two twins thinking side by side).
 
 *Do not hype. Do not lie. Just show.* This is a toy. It measures **access**: what gets to shape the next thought. It says nothing about why any of it would feel like something.
 
