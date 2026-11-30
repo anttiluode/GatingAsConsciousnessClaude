@@ -60,10 +60,10 @@ a{color:inherit}code{font-size:12.5px}
     <div class="card">
       <h2>Model</h2>
       <label style="display:block">Hugging Face repo or folder URL
-        <input type="text" id="url" value="Aluode/Qwen2.5-0.5B-Instruct-surface"></label>
+        <input type="text" id="url" value="onnx-community/Qwen2.5-0.5B-Instruct"></label>
       <div class="btns"><button id="loadUrl">Load model</button><button class="ghost" id="pick">Load files from disk…</button></div>
       <input type="file" id="files" multiple style="display:none">
-      <div id="status">Not loaded. The stock <code>onnx-community</code> Qwen can't be used: its graph has no surface input. Load the surface build (made by <code>surface/export_onnx.py --q4 --push</code>) from its Hugging Face repo, or pick its five files from disk. Downloads are kept in the browser's cache after the first time.</div>
+      <div id="status">Not loaded. "Load model" fetches the same Qwen the Return Loop uses (onnx-community, 4-bit, ~790 MB the first time) and adds the surface to its graph right here in the browser. The patched model is kept in the browser's cache, so the next visit starts fast.</div>
     </div>
     <div class="card">
       <h2>Surface</h2>
@@ -96,11 +96,12 @@ a{color:inherit}code{font-size:12.5px}
     </div>
   </aside>
 </main>
-<footer>The field is <code>surface/field.js</code>, a line-for-line port of <code>surface/field.py</code>; the model graph comes from <code>surface/export_onnx.py</code>. <a href="https://github.com/anttiluode/GatingAsConsciousnessClaude">github.com/anttiluode/GatingAsConsciousnessClaude</a> · <a href="sheet.html">E7 sheet</a> · <a href="index.html">gating twins</a></footer>
+<footer>The field is <code>surface/field.js</code>, a line-for-line port of <code>surface/field.py</code>; the surface is added to the stock graph by <code>surface/patch.js</code> (or comes from <code>surface/export_onnx.py</code>). <a href="https://github.com/anttiluode/GatingAsConsciousnessClaude">github.com/anttiluode/GatingAsConsciousnessClaude</a> · <a href="sheet.html">E7 sheet</a> · <a href="index.html">gating twins</a></footer>
 <script type="module">
 import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.bundle.min.mjs';
 import { Tokenizer } from 'https://cdn.jsdelivr.net/npm/@huggingface/tokenizers@0.2.0/dist/tokenizers.min.mjs';
 import { SurfaceField } from './surface/field.js';
+import { patchModel } from './surface/patch.js';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -109,28 +110,35 @@ const SYSTEM = 'You are Qwen, created by Alibaba Cloud. You are a helpful assist
 const AUTO = 'Go on. Say something you have not said yet.';
 const MAX_CTX = 3000;
 
-let session = null, tok = null, meta = null, ep = 'wasm';
-let field = null, pk = null, pv = null, past = 0, pending = null;
+let session = null, tok = null, M = null, ep = 'wasm';   // M: {kind: 'stock'|'export', name, L, nkv, hd}
+let field = null, kv = [], past = 0, pending = null;
 let busy = false, stopFlag = false, stopIds = new Set();
+const STOCK = 'onnx-community/Qwen2.5-0.5B-Instruct';
+const STOCK_FILE = 'onnx/model_q4.onnx';
 
 // ---------------------------------------------------------------- loading
-async function fetchBytes(url, label) {
+async function fetchBytes(url, label, keep = true) {
   let cache = null;
   try { cache = await caches.open('surface-qwen-v1'); const hit = await cache.match(url); if (hit) { status(`From cache: ${label}`); return new Uint8Array(await hit.arrayBuffer()); } } catch (e) { cache = null; }
   const r = await fetch(url);
-  if (r.status === 404 || r.status === 401) throw new Error(`${label} not found at ${url}. Has the surface build been uploaded there? (python surface/export_onnx.py --q4 --push <repo>)`);
+  if (r.status === 404 || r.status === 401) throw new Error(`${label} not found at ${url}`);
   if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
   const total = +r.headers.get('content-length') || 0;
   const reader = r.body.getReader(); const parts = []; let got = 0;
   for (;;) {
     const { done, value } = await reader.read(); if (done) break;
     parts.push(value); got += value.length;
-    status(`Downloading ${label}: ${(got / 2 ** 20).toFixed(0)}${total ? ' / ' + (total / 2 ** 20).toFixed(0) : ''} MB`);
+    status(`Downloading ${label}: ${(got / 2 ** 20).toFixed(0)}${total ? ' / ' + (total / 2 ** 20).toFixed(0) : ''} MB (once; kept in the browser afterwards)`);
   }
   const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
-  if (cache) { try { await cache.put(url, new Response(out)); } catch (e) { /* storage full or blocked: fine */ } }
+  if (cache && keep) { try { await cache.put(url, new Response(out)); } catch (e) { /* storage full or blocked: fine */ } }
   return out;
 }
+async function cached(key) {
+  try { const c = await caches.open('surface-qwen-v1'); const hit = await c.match(key); return hit ? new Uint8Array(await hit.arrayBuffer()) : null; } catch (e) { return null; }
+}
+async function store(key, bytes) { try { const c = await caches.open('surface-qwen-v1'); await c.put(key, new Response(bytes)); } catch (e) { } }
+const json = bytes => JSON.parse(new TextDecoder().decode(bytes));
 
 // "user/repo" -> https://huggingface.co/user/repo/resolve/main/ ; full URLs pass through
 function baseOf(v) {
@@ -139,50 +147,72 @@ function baseOf(v) {
   return `https://huggingface.co/${v.replace(/^\/+|\/+$/g, '')}/resolve/main/`;
 }
 
-async function build(files) {   // files: name -> async () => Uint8Array
-  const has = n => n in files;
-  meta = has('surface_model.json') ? JSON.parse(new TextDecoder().decode(await files['surface_model.json']())) : null;
-  const name = has('model_q4.onnx') ? 'model_q4.onnx' : 'model.onnx';
-  if (!has(name)) throw new Error('no model_q4.onnx or model.onnx among the files');
-  const modelBytes = await files[name]();
-  const ext = has(name + '.data') ? [{ path: name + '.data', data: await files[name + '.data']() }] : [];
-  let tj, tc;
-  if (has('tokenizer.json')) {
-    tj = JSON.parse(new TextDecoder().decode(await files['tokenizer.json']()));
-    tc = has('tokenizer_config.json') ? JSON.parse(new TextDecoder().decode(await files['tokenizer_config.json']())) : {};
-  } else {
-    status('Fetching the Qwen tokenizer from Hugging Face…');
-    const base = 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/resolve/main/';
-    tj = await (await fetch(base + 'tokenizer.json')).json();
-    tc = await (await fetch(base + 'tokenizer_config.json')).json();
-  }
-  tok = new Tokenizer(tj, tc);
+async function startSession(modelBytes, ext, gpuOutputs) {
   status('Starting the model…');
   ep = ('gpu' in navigator) ? 'webgpu' : 'wasm';
   const opts = { executionProviders: [ep], externalData: ext };
-  if (ep === 'webgpu') opts.preferredOutputLocation = { keys: 'gpu-buffer', values: 'gpu-buffer' };
+  if (ep === 'webgpu') opts.preferredOutputLocation = Object.fromEntries(gpuOutputs.map(n => [n, 'gpu-buffer']));
   try { session = await ort.InferenceSession.create(modelBytes, opts); }
   catch (e) {
     if (ep !== 'webgpu') throw e;
     ep = 'wasm'; status('WebGPU failed (' + e.message + '); falling back to CPU (slow)…');
     session = await ort.InferenceSession.create(modelBytes, { executionProviders: ['wasm'], externalData: ext });
   }
-  if (!meta) throw new Error('surface_model.json missing');
+}
+
+function ready() {
   stopIds = new Set(['<|im_end|>', '<|endoftext|>'].flatMap(s => enc(s)).filter(x => x !== undefined));
   $('ep').textContent = ep === 'webgpu' ? 'WebGPU' : 'CPU (wasm)';
   resetContext();
-  status(`Ready: ${meta.model}, ${meta.n_layers} layers.`);
+  status(`Ready: ${M.name}, ${M.L} layers, surface ${M.kind === 'stock' ? 'added to the stock graph in this browser' : 'from the E8 export'}.`);
   $('send').disabled = false; $('reset').disabled = false;
 }
 
+// the stock Hugging Face model (what Transformers.js loads), with the surface added here
+async function buildStock(get, name, cacheKey) {
+  const cfg = json(await get('config.json'));
+  const L = cfg.num_hidden_layers, nkv = cfg.num_key_value_heads;
+  const hd = cfg.head_dim || cfg.hidden_size / cfg.num_attention_heads;
+  let bytes = cacheKey ? await cached(cacheKey) : null;
+  if (bytes) status('Surface graph from cache…');
+  else {
+    const raw = await get(STOCK_FILE);
+    status('Adding the surface to the graph…');
+    await new Promise(r => setTimeout(r, 30));
+    const res = patchModel(raw, L);
+    bytes = res.bytes;
+    if (cacheKey) { status('Keeping the surface graph in the browser cache…'); await store(cacheKey, bytes); }
+  }
+  tok = new Tokenizer(json(await get('tokenizer.json')), json(await get('tokenizer_config.json')));
+  const pres = []; for (let i = 0; i < L; i++) pres.push(`present.${i}.key`, `present.${i}.value`);
+  await startSession(bytes, [], pres);
+  M = { kind: 'stock', name, L, nkv, hd };
+  ready();
+}
+
+// a folder made by surface/export_onnx.py --q4
+async function buildExport(get, name) {
+  const meta = json(await get('surface_model.json'));
+  const modelBytes = await get('model_q4.onnx');
+  const ext = [{ path: 'model_q4.onnx.data', data: await get('model_q4.onnx.data') }];
+  tok = new Tokenizer(json(await get('tokenizer.json')), json(await get('tokenizer_config.json')));
+  await startSession(modelBytes, ext, ['keys', 'values']);
+  M = { kind: 'export', name: meta.model || name, L: meta.n_layers, nkv: meta.n_kv_heads, hd: meta.head_dim };
+  ready();
+}
+
 $('loadUrl').onclick = async () => {
-  if (!$('url').value.trim()) return;
-  const base = baseOf($('url').value);
+  const v = $('url').value.trim(); if (!v) return;
+  const base = baseOf(v);
   $('loadUrl').disabled = true;
-  const names = ['surface_model.json', 'model_q4.onnx', 'model_q4.onnx.data', 'tokenizer.json', 'tokenizer_config.json'];
-  const files = {};
-  for (const n of names) files[n] = () => fetchBytes(base + n, n);
-  try { await build(files); } catch (e) { status('Load failed: ' + e.message); }
+  try {
+    let isExport = false;
+    try { const r = await fetch(base + 'surface_model.json', { method: 'HEAD' }); isExport = r.ok; } catch (e) { }
+    if (/^https?:\/\/(www\.)?ollama\.com/.test(base)) throw new Error('Ollama models are GGUF files for the Ollama app; the browser needs an ONNX model from Hugging Face, e.g. ' + STOCK);
+    const get = n => fetchBytes(base + n, n, !n.endsWith('.onnx'));
+    if (isExport) await buildExport(get, v);
+    else await buildStock(get, v, base + '__with_surface_v1');
+  } catch (e) { status('Load failed: ' + e.message); console.error(e); }
   $('loadUrl').disabled = false;
 };
 // surface.html?model=user/repo loads that model right away (the link on the index page)
@@ -190,19 +220,25 @@ $('loadUrl').onclick = async () => {
 $('pick').onclick = () => $('files').click();
 $('files').onchange = async e => {
   const files = {};
-  for (const f of e.target.files) files[f.name] = async () => new Uint8Array(await f.arrayBuffer());
-  try { await build(files); } catch (err) { status('Load failed: ' + err.message); }
+  for (const f of e.target.files) files[f.name] = f;
+  const get = async n => { const f = files[n.split('/').pop()]; if (!f) throw new Error('missing file ' + n.split('/').pop()); return new Uint8Array(await f.arrayBuffer()); };
+  try {
+    if ('surface_model.json' in files) await buildExport(get, 'local export');
+    else await buildStock(get, 'local stock model', null);
+  } catch (err) { status('Load failed: ' + err.message); console.error(err); }
 };
 
 // ---------------------------------------------------------------- the model with its surface
 const enc = s => tok.encode(s, { add_special_tokens: false }).ids;
 const dec = ids => (ids && ids.length) ? tok.decode(ids, { skip_special_tokens: true }) : '';
+const free = t => { if (t && t.location === 'gpu-buffer') t.dispose(); };
 
 function resetContext() {
-  if (pk && pk.dispose) { pk.dispose(); pv.dispose(); }
-  const L = meta.n_layers, nkv = meta.n_kv_heads, hd = meta.head_dim;
-  pk = new ort.Tensor('float32', new Float32Array(0), [L, nkv, 0, hd]);
-  pv = new ort.Tensor('float32', new Float32Array(0), [L, nkv, 0, hd]);
+  kv.forEach(free);
+  const zero = dims => new ort.Tensor('float32', new Float32Array(0), dims);
+  kv = M.kind === 'export'
+    ? [zero([M.L, M.nkv, 0, M.hd]), zero([M.L, M.nkv, 0, M.hd])]
+    : Array.from({ length: 2 * M.L }, () => zero([1, M.nkv, 0, M.hd]));
   past = 0;
   field = new SurfaceField($('mode').value, { G: +$('G').value, layers: $('layers').value });
   field.addSegment(enc('<|im_start|>system\n' + SYSTEM + '<|im_end|>\n'), 'tmpl', false);
@@ -211,17 +247,24 @@ function resetContext() {
 }
 
 async function forward(ids) {
-  const L = meta.n_layers, K = past + ids.length;
-  const surf = field.surface(K, L);
-  const feeds = {
-    input_ids: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
-    past_keys: pk, past_values: pv,
-    surface: new ort.Tensor('float32', surf, [L, K]),
-  };
+  const L = M.L, q = ids.length, K = past + q;
+  const i64 = (arr, dims) => new ort.Tensor('int64', BigInt64Array.from(arr.map(BigInt)), dims);
+  const feeds = { input_ids: i64(ids, [1, q]), surface: new ort.Tensor('float32', field.surface(K, L), [L, K]) };
+  if (M.kind === 'export') { feeds.past_keys = kv[0]; feeds.past_values = kv[1]; }
+  else {
+    const names = new Set(session.inputNames);
+    if (names.has('attention_mask')) feeds.attention_mask = i64(new Array(K).fill(1), [1, K]);
+    if (names.has('position_ids')) feeds.position_ids = i64(Array.from({ length: q }, (_, i) => past + i), [1, q]);
+    if (names.has('num_logits_to_keep')) feeds.num_logits_to_keep = i64([1], []);
+    for (let i = 0; i < L; i++) { feeds[`past_key_values.${i}.key`] = kv[2 * i]; feeds[`past_key_values.${i}.value`] = kv[2 * i + 1]; }
+  }
   const out = await session.run(feeds);
-  if (pk.dispose && past > 0) { pk.dispose(); pv.dispose(); }
-  pk = out.keys; pv = out.values; past = K;
-  return { logits: out.logits.data, received: out.received.data };
+  if (past > 0) kv.forEach(free);
+  kv = M.kind === 'export' ? [out.keys, out.values]
+    : Array.from({ length: L }, (_, i) => [out[`present.${i}.key`], out[`present.${i}.value`]]).flat();
+  past = K;
+  const lg = out.logits, V = lg.dims[lg.dims.length - 1];
+  return { logits: lg.data.subarray(lg.data.length - V), received: out.received.data };
 }
 
 function pick(logits) {
