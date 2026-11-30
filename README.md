@@ -148,7 +148,7 @@ So the sheet here (`gating/sheet.py`) is an excitable annulus around a centre (9
 | 1.6 (stronger fatigue) | up to 0.1 | no wave at all: the cued wave dies during warm-up |
 | 1.6 | 0.2, 0.5 | a wave lives *only because of the twist* (original: 3.2 and 4.1 turns); the twin dies without moving |
 
-- **Fatigue sets the direction at that moment; wiring decides whether that direction can last.** In every case where the twin had a living wave to work with, reflecting the fatigue reversed it at first. Against a twist, the reversed wave runs a shrinking distance and dies.
+- **Fatigue sets the direction at that moment; wiring decides whether that direction can last.** Reflecting the fatigue reversed the wave in every case except the strongest twist (50%), where the twin died almost at once. Against a twist, the reversed wave runs a shrinking distance and dies.
 - **The paper's circular axons don't take sides.** Axial wiring lets the reversed wave travel just as well as the original. Circles favour going around, not which way.
 - **The stronger the fatigue, the smaller the twist that wins.** With c = 1.2, a 3% twist kills the reversal; with c = 0.9 it takes 20%. With c = 1.6, fatigue alone kills every wave, and a twist is the only thing that keeps one going.
 
