@@ -236,7 +236,21 @@ Beyond the trained range (N ≥ 16), exact recall is 0% in every condition.
 - **The loop again doesn't beat a high constant**, in either place, just as in the thinker (E5).
 - **Fatigue can't recover what was lost.** On lists longer than training, the model forgets items. No amount of not-repeating brings them back: coverage tops out at 63%.
 
-So, for the transformer version of "how much local fatigue counts": **where the fatigue lives decides whether it helps.** On the record of what was attended, it blinds the system to its own history. On what was expressed, it moves the train of thought on. In the thinker (E5), fatigue sat on the thoughts themselves, which is closer to the output side, and it helped there too.
+**Then Antti ran the real model, and it disagreed.** Qwen2.5-0.5B-Instruct on his RTX 3060 (`transformer/qwen_list_recall.py`, 30 word lists per length; the run was stopped after G = 4, so the output-fatigue rows weren't reached):
+
+| attention fatigue | N = 20 exact | N = 40 exact | N = 60 exact | N = 60 coverage | N = 60 duplicates per list |
+|---|---|---|---|---|---|
+| off (plain model) | 86.7% | 83.3% | 60.0% | 82.2% | 3.13 |
+| G = 0.5 | 86.7% | 83.3% | 60.0% | 82.2% | 3.13 |
+| G = 1 | 83.3% | 83.3% | 60.0% | 82.2% | 3.13 |
+| G = 2 | 83.3% | 83.3% | 56.7% | 81.4% | **0.23** |
+| G = 4 | 83.3% | 80.0% | 60.0% | 81.4% | 0.23 |
+
+- **In the pretrained model, attention fatigue removes repetition instead of causing it** (3.13 → 0.23 duplicates on 60-word lists). That's the opposite of the tiny model.
+- **It doesn't find more of what was missed.** Coverage stays at 81–82%, and exact recall doesn't rise.
+- **Small gains do nothing** (identical numbers up to G = 1). This model's attention scores are probably on a much larger scale, so the effective range of G differs between models.
+
+So the explanation offered above, that "the model knows an item is done by attending back to it", fits the tiny model. It is **not** a general property of transformers, and the earlier claim "where the fatigue lives decides whether it helps" holds for the tiny model only. A lower duplicate count alone also can't tell a broken loop from an interrupted, useful second pass. Astra and Sol both pointed out that a return can be a feature: the next test has to include cases where going back is the right move.
 
 **On your machine:** `transformer/qwen_list_recall.py` runs both kinds of fatigue on a real Qwen with a word-list task, with the same exact checker. It was not run here (Hugging Face is blocked from this sandbox), so treat its first run as a shakedown:
 
@@ -280,10 +294,11 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified | one global gain on each concept's own fatigue: veto 55% → 71%, boost 57% → 79%, flow 8% → 22%; plateaus from G ≈ 2 |
 | verified, negative | the stall-raises-gain loop doesn't beat a fixed gain of the same average; the flipped-sign loop is clearly worse |
 | open | a task where the right amount of fatigue varies, so an adaptive gain has something to win |
-| verified | attention-level fatigue on a frozen transformer causes repetition (tiny Qwen2: 99% → 6% exact at N=8 with G=1) |
+| verified, tiny model only | attention-level fatigue causes repetition in the tiny trained Qwen2 (99% → 6% exact at N=8 with G=1) |
+| verified (Antti's run) | in pretrained Qwen2.5-0.5B, attention fatigue at G=2 cuts duplicates 3.13 → 0.23 on 60-word lists, without raising coverage (82% → 81%) |
 | verified (replication) | output-level fatigue (frequency penalty, same global gain) removes repetition and raises coverage 46% → 63% at N=24 |
 | verified, negative | neither kind recovers forgotten items beyond the trained length; the loop doesn't beat a high constant |
-| not yet run | the same on a real Qwen (`transformer/qwen_list_recall.py`, for a local GPU) |
+| not yet run | output fatigue on real Qwen; a test where returning is sometimes correct |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
