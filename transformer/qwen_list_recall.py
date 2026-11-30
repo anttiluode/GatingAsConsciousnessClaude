@@ -81,6 +81,15 @@ def run(model, tok, items, cond, max_new):
                 span=span)
     list_tokens = set(ids[0, span[0]:span[1]].tolist())  # output fatigue only touches tokens of listed words
     counts = {}
+    # word-start variant: the first token of each listed word (as written at the start of a line)
+    first_tok = {}
+    for w in items:
+        t0 = tok("\n" + w, add_special_tokens=False).input_ids
+        nl = tok("\n", add_special_tokens=False).input_ids
+        t0 = t0[len(nl):] if t0[:len(nl)] == nl else t0
+        if t0:
+            first_tok[w] = t0[0]
+    written = {}
     if mode == "adaptive":
         STATE.G = 0.0
     if mode == "inverted":
@@ -88,11 +97,15 @@ def run(model, tok, items, cond, max_new):
     text, seen, since, n_words = [""], set(), [0], [0]
 
     def logit_bias(lg):
-        if where != "output" or not counts:
-            return lg
-        lg = lg.clone()
-        for tk, c in counts.items():
-            lg[tk] -= STATE.G * c
+        if where == "output" and counts:
+            lg = lg.clone()
+            for tk, c in counts.items():
+                lg[tk] -= STATE.G * c
+        elif where == "output_wordstart" and written and (text[0] == "" or text[0].endswith("\n")):
+            lg = lg.clone()   # only at the start of a new word: tire the first token of words already written
+            for w, c in written.items():
+                if w in first_tok:
+                    lg[first_tok[w]] -= STATE.G * c
         return lg
 
     def on_token(t, step):
@@ -104,6 +117,7 @@ def run(model, tok, items, cond, max_new):
         while n_words[0] < len(complete):          # a word was just finished
             w = complete[n_words[0]]
             n_words[0] += 1
+            written[w] = written.get(w, 0) + 1
             if w in items and w not in seen:
                 seen.add(w)
                 since[0] = 0
@@ -125,6 +139,7 @@ def main():
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
     ap.add_argument("--n", type=int, nargs="+", default=[20, 40, 60])
     ap.add_argument("--lists", type=int, default=30)
+    ap.add_argument("--only", default=None, help="run only conditions whose name contains this text")
     a = ap.parse_args()
     install()
     tok = AutoTokenizer.from_pretrained(a.model)
@@ -139,8 +154,14 @@ def main():
     for G in (0.5, 2.0, 8.0):
         conds[f"OUTPUT fatigue, fixed G={G}"] = dict(mode="fixed", G=G, where="output")
     conds["OUTPUT fatigue, adaptive G 0 -> 8"] = dict(mode="adaptive", G_max=8.0, kappa=1.0, where="output")
+    for G in (2.0, 8.0):
+        conds[f"OUTPUT fatigue, word start, fixed G={G}"] = dict(mode="fixed", G=G, where="output_wordstart")
+    conds["OUTPUT fatigue, word start, adaptive G 0 -> 8"] = dict(mode="adaptive", G_max=8.0, kappa=1.0,
+                                                                where="output_wordstart")
     R = {"model": a.model, "lists_per_N": a.lists, "results": {}}
     for name, cond in conds.items():
+        if a.only and a.only not in name:
+            continue
         R["results"][name] = {}
         for n in a.n:
             rng = random.Random(1000 + n)

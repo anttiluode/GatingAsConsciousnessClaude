@@ -236,21 +236,27 @@ Beyond the trained range (N ≥ 16), exact recall is 0% in every condition.
 - **The loop again doesn't beat a high constant**, in either place, just as in the thinker (E5).
 - **Fatigue can't recover what was lost.** On lists longer than training, the model forgets items. No amount of not-repeating brings them back: coverage tops out at 63%.
 
-**Then Antti ran the real model, and it disagreed.** Qwen2.5-0.5B-Instruct on his RTX 3060 (`transformer/qwen_list_recall.py`, 30 word lists per length; the run was stopped after G = 4, so the output-fatigue rows weren't reached):
+**Then Antti ran the real model, and it disagreed.** Qwen2.5-0.5B-Instruct on his RTX 3060 (`transformer/qwen_list_recall.py`, 30 word lists per length):
 
-| attention fatigue | N = 20 exact | N = 40 exact | N = 60 exact | N = 60 coverage | N = 60 duplicates per list |
-|---|---|---|---|---|---|
-| off (plain model) | 86.7% | 83.3% | 60.0% | 82.2% | 3.13 |
-| G = 0.5 | 86.7% | 83.3% | 60.0% | 82.2% | 3.13 |
-| G = 1 | 83.3% | 83.3% | 60.0% | 82.2% | 3.13 |
-| G = 2 | 83.3% | 83.3% | 56.7% | 81.4% | **0.23** |
-| G = 4 | 83.3% | 80.0% | 60.0% | 81.4% | 0.23 |
+| condition | N = 20 exact | N = 40 exact | N = 60 exact | N = 60 coverage | N = 60 duplicates per list | N = 60 stray words |
+|---|---|---|---|---|---|---|
+| plain model | 86.7% | 83.3% | 60.0% | 82.2% | 3.13 | 3.3 |
+| attention G = 0.5 / 1 | 86.7 / 83.3% | 83.3% | 60.0% | 82.2% | 3.13 | 3.3 |
+| attention G = 2 | 83.3% | 83.3% | 56.7% | 81.4% | 0.23 | 0.47 |
+| attention G = 4 | 83.3% | 80.0% | 60.0% | 81.4% | 0.23 | 0.4 |
+| attention G = 8 | 83.3% | 66.7% | 60.0% | 79.2% | 3.93 | 0.4 |
+| **attention, loop (G 0 → 8 while repeating)** | **86.7%** | **83.3%** | **60.0%** | **84.6%** | **0.27** | 0.43 |
+| attention, loop sign flipped | 83.3% | 66.7% | 60.0% | 79.2% | 3.93 | 0.4 |
+| output G = 0.5 | 60.0% | 70.0% | 36.7% | 69.4% | 3.13 | 4.8 |
+| output G = 2 | 83.3% | 73.3% | 56.7% | 79.0% | 3.13 | 3.3 |
+| output G = 8 | 63.3% | 40.0% | 23.3% | 67.8% | 5.5 | 20.4 |
+| output, loop | 86.7% | 83.3% | 60.0% | 82.2% | 3.13 | 3.3 |
 
-- **In the pretrained model, attention fatigue removes repetition instead of causing it** (3.13 → 0.23 duplicates on 60-word lists). That's the opposite of the tiny model.
-- **It doesn't find more of what was missed.** Coverage stays at 81–82%, and exact recall doesn't rise.
-- **Small gains do nothing** (identical numbers up to G = 1). This model's attention scores are probably on a much larger scale, so the effective range of G differs between models.
+- **On the pretrained model, attention fatigue is the kind that works,** the opposite of the tiny model. G = 2–4 removes almost all repeats on 60-word lists (3.13 → 0.23). G = 8 brings them back, so there is a sweet spot. Small gains do nothing at all: this model's attention scores are on a much larger scale.
+- **The feedback loop is the best condition here,** and it is the first time today the loop beats every constant. It leaves recall untouched while things go well (identical to plain at N = 20 and 40), and when the model starts repeating it removes the repeats and gets the best coverage (84.6%). The margin is small (30 lists), but it is the shape Astra proposed. The flipped loop is clearly worse.
+- **Output fatigue hurts Qwen badly, most likely because of how the script applies it.** Qwen writes words as several tokens, many shared between words. Penalising every token already used breaks the spelling of *other* words, hence up to 20 stray words per list. A fair version penalises only the first token of an already-written word, at the start of a line. That variant (`OUTPUT fatigue, word start`) is added to the script and not yet run.
 
-So the explanation offered above, that "the model knows an item is done by attending back to it", fits the tiny model. It is **not** a general property of transformers, and the earlier claim "where the fatigue lives decides whether it helps" holds for the tiny model only. A lower duplicate count alone also can't tell a broken loop from an interrupted, useful second pass. Astra and Sol both pointed out that a return can be a feature: the next test has to include cases where going back is the right move.
+So the tiny model's explanation, that "the model knows an item is done by attending back to it", is **not** a general property of transformers, and neither is "output fatigue works, attention fatigue fails". Which place works depends on the model and on how words map to tokens. A lower duplicate count alone also can't tell a broken loop from an interrupted, useful second pass. Astra and Sol both pointed out that returning can be a feature, and Sol is testing that directly (GatingAsConsciousness).
 
 **On your machine:** `transformer/qwen_list_recall.py` runs both kinds of fatigue on a real Qwen with a word-list task, with the same exact checker. It was not run here (Hugging Face is blocked from this sandbox), so treat its first run as a shakedown:
 
@@ -295,10 +301,12 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified, negative | the stall-raises-gain loop doesn't beat a fixed gain of the same average; the flipped-sign loop is clearly worse |
 | open | a task where the right amount of fatigue varies, so an adaptive gain has something to win |
 | verified, tiny model only | attention-level fatigue causes repetition in the tiny trained Qwen2 (99% → 6% exact at N=8 with G=1) |
-| verified (Antti's run) | in pretrained Qwen2.5-0.5B, attention fatigue at G=2 cuts duplicates 3.13 → 0.23 on 60-word lists, without raising coverage (82% → 81%) |
+| verified (Antti's run) | in pretrained Qwen2.5-0.5B, attention fatigue at G=2–4 cuts duplicates 3.13 → 0.23 on 60-word lists; G=8 brings them back |
+| verified, small margin (Antti's run) | on Qwen the stall-driven loop is the best condition: recall untouched when fine, best coverage (84.6% vs 82.2%) at N=60; flipped loop worse |
+| verified, likely a script artefact | token-level output fatigue hurts Qwen (multi-token words share tokens); word-start version added, not yet run |
 | verified (replication) | output-level fatigue (frequency penalty, same global gain) removes repetition and raises coverage 46% → 63% at N=24 |
 | verified, negative | neither kind recovers forgotten items beyond the trained length; the loop doesn't beat a high constant |
-| not yet run | output fatigue on real Qwen; a test where returning is sometimes correct |
+| not yet run | word-start output fatigue on Qwen; a test where returning is sometimes correct (Sol, in progress) |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
