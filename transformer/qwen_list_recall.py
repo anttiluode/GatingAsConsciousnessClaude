@@ -10,8 +10,9 @@ The model sees a list of N distinct words and is asked to write each exactly onc
 line, then END. Attention fatigue (transformer/fatigue_attention.py) applies only to the list's
 own tokens: as the model attends to a word while writing it, that word tires, and one global
 gain G sets how much the tiredness counts. Conditions: plain model, fixed G, an adaptive loop
-(G rises while the model repeats itself or writes words not on the list), and the same loop
-with its sign flipped as a control.
+(G rises while the model repeats itself or writes words not on the list), the same loop with its
+sign flipped, and OUTPUT fatigue (the same gain applied to the logits of list tokens already
+written, i.e. a frequency penalty), which on the tiny model worked where attention fatigue failed.
 
 Checker: correct only if the written set equals the list, with no repeats and nothing extra.
 Writes results/qwen_<model>.json.
@@ -75,14 +76,28 @@ def run(model, tok, items, cond, max_new):
     ids, span = build_prompt(tok, items)
     ids = ids.to(model.device)
     mode = cond["mode"]
-    STATE.reset(G=cond.get("G", 0.0), decay=cond.get("decay", 0.9), enabled=(mode != "off"), span=span)
+    where = cond.get("where", "attention")
+    STATE.reset(G=cond.get("G", 0.0), decay=cond.get("decay", 0.9), enabled=(mode != "off" and where == "attention"),
+                span=span)
+    list_tokens = set(ids[0, span[0]:span[1]].tolist())  # output fatigue only touches tokens of listed words
+    counts = {}
     if mode == "adaptive":
         STATE.G = 0.0
     if mode == "inverted":
         STATE.G = cond["G_max"]
     text, seen, since, n_words = [""], set(), [0], [0]
 
+    def logit_bias(lg):
+        if where != "output" or not counts:
+            return lg
+        lg = lg.clone()
+        for tk, c in counts.items():
+            lg[tk] -= STATE.G * c
+        return lg
+
     def on_token(t, step):
+        if t in list_tokens:
+            counts[t] = counts.get(t, 0) + 1
         text[0] += tok.decode([t])
         words = parse(text[0])
         complete = words[:-1] if not text[0].endswith("\n") else words
@@ -100,7 +115,7 @@ def run(model, tok, items, cond, max_new):
             STATE.G = cond["G_max"] * math.exp(-since[0] / cond["kappa"])
         return "END" in text[0]
 
-    generate(model, ids, max_new_tokens=max_new, eos_id=tok.eos_token_id, on_token=on_token)
+    generate(model, ids, max_new_tokens=max_new, eos_id=tok.eos_token_id, on_token=on_token, logit_bias=logit_bias)
     return score(items, parse(text[0]))
 
 
@@ -121,6 +136,9 @@ def main():
         conds[f"fixed G={G}"] = dict(mode="fixed", G=G)
     conds["adaptive: G 0 -> 8 while repeating"] = dict(mode="adaptive", G_max=8.0, kappa=1.0)
     conds["inverted: G 8 -> 0 while repeating"] = dict(mode="inverted", G_max=8.0, kappa=1.0)
+    for G in (0.5, 2.0, 8.0):
+        conds[f"OUTPUT fatigue, fixed G={G}"] = dict(mode="fixed", G=G, where="output")
+    conds["OUTPUT fatigue, adaptive G 0 -> 8"] = dict(mode="adaptive", G_max=8.0, kappa=1.0, where="output")
     R = {"model": a.model, "lists_per_N": a.lists, "results": {}}
     for name, cond in conds.items():
         R["results"][name] = {}

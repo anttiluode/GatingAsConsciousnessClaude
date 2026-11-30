@@ -292,6 +292,166 @@
     "duplicates": 44.433,
     "foreign": 2.258
    }
+  },
+  "OUTPUT fatigue, fixed G=0.5": {
+   "N=8": {
+    "exact": 0.992,
+    "coverage": 0.996,
+    "duplicates": 0.008,
+    "foreign": 0.025
+   },
+   "N=12": {
+    "exact": 0.942,
+    "coverage": 0.98,
+    "duplicates": 0.033,
+    "foreign": 0.208
+   },
+   "N=16": {
+    "exact": 0.0,
+    "coverage": 0.579,
+    "duplicates": 0.025,
+    "foreign": 0.758
+   },
+   "N=20": {
+    "exact": 0.0,
+    "coverage": 0.492,
+    "duplicates": 0.183,
+    "foreign": 0.958
+   },
+   "N=24": {
+    "exact": 0.0,
+    "coverage": 0.564,
+    "duplicates": 7.167,
+    "foreign": 2.75
+   }
+  },
+  "OUTPUT fatigue, fixed G=2.0": {
+   "N=8": {
+    "exact": 0.992,
+    "coverage": 0.996,
+    "duplicates": 0.0,
+    "foreign": 0.042
+   },
+   "N=12": {
+    "exact": 0.95,
+    "coverage": 0.981,
+    "duplicates": 0.008,
+    "foreign": 0.217
+   },
+   "N=16": {
+    "exact": 0.0,
+    "coverage": 0.58,
+    "duplicates": 0.0,
+    "foreign": 0.758
+   },
+   "N=20": {
+    "exact": 0.0,
+    "coverage": 0.501,
+    "duplicates": 0.008,
+    "foreign": 0.967
+   },
+   "N=24": {
+    "exact": 0.0,
+    "coverage": 0.622,
+    "duplicates": 0.942,
+    "foreign": 3.15
+   }
+  },
+  "OUTPUT fatigue, fixed G=8.0": {
+   "N=8": {
+    "exact": 0.992,
+    "coverage": 0.996,
+    "duplicates": 0.0,
+    "foreign": 0.042
+   },
+   "N=12": {
+    "exact": 0.95,
+    "coverage": 0.982,
+    "duplicates": 0.0,
+    "foreign": 0.217
+   },
+   "N=16": {
+    "exact": 0.0,
+    "coverage": 0.58,
+    "duplicates": 0.0,
+    "foreign": 0.758
+   },
+   "N=20": {
+    "exact": 0.0,
+    "coverage": 0.501,
+    "duplicates": 0.0,
+    "foreign": 0.967
+   },
+   "N=24": {
+    "exact": 0.0,
+    "coverage": 0.634,
+    "duplicates": 0.0,
+    "foreign": 3.183
+   }
+  },
+  "OUTPUT fatigue, adaptive G 0 -> 8": {
+   "N=8": {
+    "exact": 0.992,
+    "coverage": 0.996,
+    "duplicates": 0.0,
+    "foreign": 0.042
+   },
+   "N=12": {
+    "exact": 0.933,
+    "coverage": 0.98,
+    "duplicates": 0.025,
+    "foreign": 0.217
+   },
+   "N=16": {
+    "exact": 0.0,
+    "coverage": 0.578,
+    "duplicates": 0.075,
+    "foreign": 0.8
+   },
+   "N=20": {
+    "exact": 0.0,
+    "coverage": 0.488,
+    "duplicates": 0.433,
+    "foreign": 0.908
+   },
+   "N=24": {
+    "exact": 0.0,
+    "coverage": 0.587,
+    "duplicates": 4.842,
+    "foreign": 3.875
+   }
+  },
+  "OUTPUT fatigue, inverted G 8 -> 0": {
+   "N=8": {
+    "exact": 0.992,
+    "coverage": 0.996,
+    "duplicates": 0.008,
+    "foreign": 0.025
+   },
+   "N=12": {
+    "exact": 0.95,
+    "coverage": 0.982,
+    "duplicates": 0.0,
+    "foreign": 0.217
+   },
+   "N=16": {
+    "exact": 0.0,
+    "coverage": 0.58,
+    "duplicates": 0.0,
+    "foreign": 0.758
+   },
+   "N=20": {
+    "exact": 0.0,
+    "coverage": 0.501,
+    "duplicates": 0.0,
+    "foreign": 0.967
+   },
+   "N=24": {
+    "exact": 0.0,
+    "coverage": 0.614,
+    "duplicates": 3.867,
+    "foreign": 3.017
+   }
   }
  }
 }

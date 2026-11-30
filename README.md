@@ -203,6 +203,49 @@ Share of thoughts that are repeats: no fatigue 37–70%, G = 2: 8–15%.
 
 For the agency question: in this model, the most useful single setting is simply "don't let tired thoughts recruit easily". The adaptive version, choosing how long the present thought keeps recruiting, is a real and plausible mechanism, but here it doesn't pay over a good fixed setting. Where it could pay is when the right amount differs between situations. These 400 questions all reward the same high setting.
 
+## E6 · The fatigue knob inside a real transformer
+
+Antti: ultimately, transformer studies. The question carried over: if each place keeps its own fatigue and one global number sets how much it counts, does that help a transformer move on instead of looping?
+
+`transformer/fatigue_attention.py` registers a custom attention function for Hugging Face models (Qwen2/Qwen3/Llama family). Two places for fatigue:
+- **attention fatigue:** every context token accumulates the attention it has received while the model writes. Each later attention score to that token gets −G × its fatigue, in every head and layer.
+- **output fatigue:** every token already written loses G per earlier use from its logit. This is the classic frequency penalty, with the same global gain and the same loop.
+
+The model (`transformer/tiny_list_recall.py`) is a tiny Qwen2-architecture model (3 layers, d = 128) trained from scratch on CPU to read a list of N distinct items and then write every item exactly once, in any order. It was trained on N = 4–12 and tested up to N = 24. The checker is exact: every listed item once, nothing else. 120 lists per length. The custom attention was checked for exact parity with the standard implementation before any fatigue was applied: it needed its own causal mask, since Hugging Face passes none to a custom function.
+
+| condition | N = 8 exact | N = 12 exact | N = 24 coverage | N = 24 duplicates per list |
+|---|---|---|---|---|
+| plain model | 99.2% | 93.3% | 46.0% | 16.4 |
+| **attention** fatigue G = 0.5 | 98.3% | 65.0% | 41.4% | 22.7 |
+| attention G = 1 | 5.8% | 0% | 37.3% | 25.6 |
+| attention G = 2 | 0% | 0% | 30.9% | 34.5 |
+| attention G = 8 | 0% | 0% | 11.5% | 46.7 |
+| attention, loop (G rises while repeating) | 99.2% | 93.3% | 36.8% | 13.5 |
+| attention, loop sign flipped | 0% | 0% | 23.0% | 43.9 |
+| attention G = 4 on all positions | 0% | 0% | 20.9% | 44.4 |
+| **output** fatigue G = 0.5 | 99.2% | 94.2% | 56.4% | 7.2 |
+| output G = 2 | 99.2% | 95.0% | 62.2% | 0.9 |
+| output G = 8 | 99.2% | 95.0% | **63.4%** | **0** |
+| output, loop | 99.2% | 93.3% | 58.7% | 4.8 |
+| output, loop sign flipped | 99.2% | 95.0% | 61.4% | 3.9 |
+
+Beyond the trained range (N ≥ 16), exact recall is 0% in every condition.
+
+- **Attention fatigue makes this transformer repeat itself.** Even G = 1 turns near-perfect recall of 8 items into 7.8 duplicates per list. The likely reason: this model seems to know an item is done by attending back to it. Tiring what it attended to erases its own record of where it has been, so it says the same thing again. The more fatigue, the worse the loop.
+- **The same knob at the output works.** Penalising what has already been *said* removes repetition entirely (16.4 → 0 duplicates at N = 24), raises coverage from 46% to 63%, and slightly improves recall inside the trained range (93% → 95%). This is a frequency penalty (Keskar and colleagues 2019; the "frequency penalty" in common LLM APIs), so this half is a replication.
+- **The loop again doesn't beat a high constant**, in either place, just as in the thinker (E5).
+- **Fatigue can't recover what was lost.** On lists longer than training, the model forgets items. No amount of not-repeating brings them back: coverage tops out at 63%.
+
+So, for the transformer version of "how much local fatigue counts": **where the fatigue lives decides whether it helps.** On the record of what was attended, it blinds the system to its own history. On what was expressed, it moves the train of thought on. In the thinker (E5), fatigue sat on the thoughts themselves, which is closer to the output side, and it helped there too.
+
+**On your machine:** `transformer/qwen_list_recall.py` runs both kinds of fatigue on a real Qwen with a word-list task, with the same exact checker. It was not run here (Hugging Face is blocked from this sandbox), so treat its first run as a shakedown:
+
+```
+pip install torch transformers accelerate
+python transformer/qwen_list_recall.py --model Qwen/Qwen2.5-0.5B-Instruct --n 20 40 60
+python transformer/qwen_list_recall.py --model Qwen/Qwen3-1.7B --n 40 60 80
+```
+
 ## What this says about the idea, honestly
 
 - **"Free will in the gate" survives in one form.** Here, steering comes from *which* surfaced thoughts get rejected, and a rejection that follows content steers as well as a push. That is the "free won't" picture (Libet), working in a model.
@@ -237,6 +280,10 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified | one global gain on each concept's own fatigue: veto 55% → 71%, boost 57% → 79%, flow 8% → 22%; plateaus from G ≈ 2 |
 | verified, negative | the stall-raises-gain loop doesn't beat a fixed gain of the same average; the flipped-sign loop is clearly worse |
 | open | a task where the right amount of fatigue varies, so an adaptive gain has something to win |
+| verified | attention-level fatigue on a frozen transformer causes repetition (tiny Qwen2: 99% → 6% exact at N=8 with G=1) |
+| verified (replication) | output-level fatigue (frequency penalty, same global gain) removes repetition and raises coverage 46% → 63% at N=24 |
+| verified, negative | neither kind recovers forgotten items beyond the trained length; the loop doesn't beat a high constant |
+| not yet run | the same on a real Qwen (`transformer/qwen_list_recall.py`, for a local GPU) |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
@@ -249,6 +296,7 @@ python experiments/run.py --quick   # ~10 s
 python experiments/layer1.py        # E3, ~45 s
 python experiments/wave.py          # E4, ~15 s (needs matplotlib)
 python experiments/fatigue_gain.py  # E5, ~30 s
+python transformer/tiny_list_recall.py   # E6, trains a tiny Qwen2 on CPU (~3 min) or loads the checkpoint; needs torch + transformers
 ```
 
 `gating/thinker.py` is the model, `experiments/run.py` every number above, `index.html` the live twins (the JS port of the same model; numbers above come from Python).
