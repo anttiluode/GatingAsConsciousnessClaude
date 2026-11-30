@@ -2,7 +2,247 @@
  "model": "Qwen/Qwen2.5-0.5B-Instruct",
  "lists_per_N": 30,
  "results": {
-  "OUTPUT fatigue, word start, fixed G=2.0": {
+  "off (plain model)": {
+   "N=20": {
+    "exact": 0.867,
+    "coverage": 0.898,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.833,
+    "coverage": 0.958,
+    "duplicates": 0.033,
+    "foreign": 0.167
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.822,
+    "duplicates": 3.133,
+    "foreign": 3.3
+   }
+  },
+  "fixed G=0.5": {
+   "N=20": {
+    "exact": 0.867,
+    "coverage": 0.898,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.833,
+    "coverage": 0.958,
+    "duplicates": 0.033,
+    "foreign": 0.167
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.822,
+    "duplicates": 3.133,
+    "foreign": 3.3
+   }
+  },
+  "fixed G=1.0": {
+   "N=20": {
+    "exact": 0.833,
+    "coverage": 0.897,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.833,
+    "coverage": 0.958,
+    "duplicates": 0.033,
+    "foreign": 0.167
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.822,
+    "duplicates": 3.133,
+    "foreign": 3.3
+   }
+  },
+  "fixed G=2.0": {
+   "N=20": {
+    "exact": 0.833,
+    "coverage": 0.897,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.833,
+    "coverage": 0.958,
+    "duplicates": 0.033,
+    "foreign": 0.167
+   },
+   "N=60": {
+    "exact": 0.567,
+    "coverage": 0.814,
+    "duplicates": 0.233,
+    "foreign": 0.467
+   }
+  },
+  "fixed G=4.0": {
+   "N=20": {
+    "exact": 0.833,
+    "coverage": 0.897,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.8,
+    "coverage": 0.95,
+    "duplicates": 0.033,
+    "foreign": 0.333
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.814,
+    "duplicates": 0.233,
+    "foreign": 0.4
+   }
+  },
+  "fixed G=8.0": {
+   "N=20": {
+    "exact": 0.833,
+    "coverage": 0.897,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.667,
+    "coverage": 0.914,
+    "duplicates": 1.467,
+    "foreign": 3.833
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.792,
+    "duplicates": 3.933,
+    "foreign": 0.4
+   }
+  },
+  "adaptive: G 0 -> 8 while repeating": {
+   "N=20": {
+    "exact": 0.867,
+    "coverage": 0.898,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.833,
+    "coverage": 0.958,
+    "duplicates": 0.033,
+    "foreign": 0.167
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.846,
+    "duplicates": 0.267,
+    "foreign": 0.433
+   }
+  },
+  "inverted: G 8 -> 0 while repeating": {
+   "N=20": {
+    "exact": 0.833,
+    "coverage": 0.897,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.667,
+    "coverage": 0.916,
+    "duplicates": 2.8,
+    "foreign": 0.4
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.792,
+    "duplicates": 3.933,
+    "foreign": 0.4
+   }
+  },
+  "OUTPUT fatigue, fixed G=0.5 [bug: newline tired]": {
+   "N=20": {
+    "exact": 0.6,
+    "coverage": 0.883,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.7,
+    "coverage": 0.903,
+    "duplicates": 0.033,
+    "foreign": 0.167
+   },
+   "N=60": {
+    "exact": 0.367,
+    "coverage": 0.694,
+    "duplicates": 3.133,
+    "foreign": 4.767
+   }
+  },
+  "OUTPUT fatigue, fixed G=2.0 [bug: newline tired]": {
+   "N=20": {
+    "exact": 0.833,
+    "coverage": 0.897,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.733,
+    "coverage": 0.9,
+    "duplicates": 0.033,
+    "foreign": 0.233
+   },
+   "N=60": {
+    "exact": 0.567,
+    "coverage": 0.79,
+    "duplicates": 3.133,
+    "foreign": 3.3
+   }
+  },
+  "OUTPUT fatigue, fixed G=8.0 [bug: newline tired]": {
+   "N=20": {
+    "exact": 0.633,
+    "coverage": 0.837,
+    "duplicates": 0.033,
+    "foreign": 2.367
+   },
+   "N=40": {
+    "exact": 0.4,
+    "coverage": 0.877,
+    "duplicates": 1.2,
+    "foreign": 7.7
+   },
+   "N=60": {
+    "exact": 0.233,
+    "coverage": 0.678,
+    "duplicates": 5.5,
+    "foreign": 20.433
+   }
+  },
+  "OUTPUT fatigue, adaptive G 0 -> 8 [bug: newline tired]": {
+   "N=20": {
+    "exact": 0.867,
+    "coverage": 0.898,
+    "duplicates": 0.0,
+    "foreign": 0.133
+   },
+   "N=40": {
+    "exact": 0.833,
+    "coverage": 0.957,
+    "duplicates": 0.033,
+    "foreign": 2.133
+   },
+   "N=60": {
+    "exact": 0.6,
+    "coverage": 0.822,
+    "duplicates": 3.133,
+    "foreign": 3.3
+   }
+  },
+  "OUTPUT fatigue, word start, fixed G=2.0 [bug: line-start, lowercase only, prefix-unsafe]": {
    "N=20": {
     "exact": 0.867,
     "coverage": 0.898,
@@ -22,7 +262,7 @@
     "foreign": 3.3
    }
   },
-  "OUTPUT fatigue, word start, fixed G=8.0": {
+  "OUTPUT fatigue, word start, fixed G=8.0 [bug: line-start, lowercase only, prefix-unsafe]": {
    "N=20": {
     "exact": 0.633,
     "coverage": 0.855,
@@ -42,7 +282,7 @@
     "foreign": 8.467
    }
   },
-  "OUTPUT fatigue, word start, adaptive G 0 -> 8": {
+  "OUTPUT fatigue, word start, adaptive G 0 -> 8 [bug: line-start, lowercase only, prefix-unsafe]": {
    "N=20": {
     "exact": 0.867,
     "coverage": 0.898,
@@ -62,5 +302,6 @@
     "foreign": 3.3
    }
   }
- }
+ },
+ "note": "Rows marked [bug: ...] were produced by versions of the script with known bugs (Neon's audit, Nov 30): token-level output fatigue also tired the newline token; the first word-start version fired only after a newline, only on the bare lowercase form, and penalised first tokens shared with unwritten words. Restored from Antti's console output after an --only run overwrote the file."
 }

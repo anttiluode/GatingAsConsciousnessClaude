@@ -79,17 +79,23 @@ def run(model, tok, items, cond, max_new):
     where = cond.get("where", "attention")
     STATE.reset(G=cond.get("G", 0.0), decay=cond.get("decay", 0.9), enabled=(mode != "off" and where == "attention"),
                 span=span)
-    list_tokens = set(ids[0, span[0]:span[1]].tolist())  # output fatigue only touches tokens of listed words
+    # token-level output fatigue: only tokens of the list that contain letters
+    # (fix: the list span also holds the newline tokens, which must never be tired)
+    list_tokens = {t for t in ids[0, span[0]:span[1]].tolist() if re.search(r"[A-Za-z]", tok.decode([t]))}
     counts = {}
-    # word-start variant: the first token of each listed word (as written at the start of a line)
-    first_tok = {}
-    for w in items:
-        t0 = tok("\n" + w, add_special_tokens=False).input_ids
-        nl = tok("\n", add_special_tokens=False).input_ids
-        t0 = t0[len(nl):] if t0[:len(nl)] == nl else t0
-        if t0:
-            first_tok[w] = t0[0]
+    # word-level output fatigue, prefix-safe and format-robust:
+    # the first token of each listed word in four surface forms (bare, space, Capitalised, space+Capitalised)
+    forms = (lambda w: w, lambda w: " " + w, lambda w: w.capitalize(), lambda w: " " + w.capitalize())
+    first = [{} for _ in forms]        # form -> word -> first token id
+    owners = [{} for _ in forms]       # form -> first token id -> words starting with it
+    for fi, f in enumerate(forms):
+        for w in items:
+            t0 = tok(f(w), add_special_tokens=False).input_ids
+            if t0:
+                first[fi][w] = t0[0]
+                owners[fi].setdefault(t0[0], set()).add(w)
     written = {}
+    dump = {"text": ""}
     if mode == "adaptive":
         STATE.G = 0.0
     if mode == "inverted":
@@ -101,11 +107,21 @@ def run(model, tok, items, cond, max_new):
             lg = lg.clone()
             for tk, c in counts.items():
                 lg[tk] -= STATE.G * c
-        elif where == "output_wordstart" and written and (text[0] == "" or text[0].endswith("\n")):
-            lg = lg.clone()   # only at the start of a new word: tire the first token of words already written
+        elif where == "output_word" and written and (text[0] == "" or not text[0][-1].isalpha()):
+            # at any word boundary (after a newline, space, comma, "1." ...): tire the first token of each
+            # word already written, unless an unwritten listed word starts with that same token
+            done = set(w for w in written if w in items)
+            lg = lg.clone()
+            hit = set()
             for w, c in written.items():
-                if w in first_tok:
-                    lg[first_tok[w]] -= STATE.G * c
+                for fi in range(len(forms)):
+                    t0 = first[fi].get(w)
+                    if t0 is None or t0 in hit:
+                        continue
+                    if owners[fi][t0] - done:      # shared with a word still to write: leave it alone
+                        continue
+                    lg[t0] -= STATE.G * c
+                    hit.add(t0)
         return lg
 
     def on_token(t, step):
@@ -130,7 +146,9 @@ def run(model, tok, items, cond, max_new):
         return "END" in text[0]
 
     generate(model, ids, max_new_tokens=max_new, eos_id=tok.eos_token_id, on_token=on_token, logit_bias=logit_bias)
-    return score(items, parse(text[0]))
+    r = score(items, parse(text[0]))
+    r["_text"] = text[0]
+    return r
 
 
 def main():
@@ -140,6 +158,7 @@ def main():
     ap.add_argument("--n", type=int, nargs="+", default=[20, 40, 60])
     ap.add_argument("--lists", type=int, default=30)
     ap.add_argument("--only", default=None, help="run only conditions whose name contains this text")
+    ap.add_argument("--dump", action="store_true", help="write the raw text of looping/strayed lists to results/")
     a = ap.parse_args()
     install()
     tok = AutoTokenizer.from_pretrained(a.model)
@@ -155,22 +174,36 @@ def main():
         conds[f"OUTPUT fatigue, fixed G={G}"] = dict(mode="fixed", G=G, where="output")
     conds["OUTPUT fatigue, adaptive G 0 -> 8"] = dict(mode="adaptive", G_max=8.0, kappa=1.0, where="output")
     for G in (2.0, 8.0):
-        conds[f"OUTPUT fatigue, word start, fixed G={G}"] = dict(mode="fixed", G=G, where="output_wordstart")
-    conds["OUTPUT fatigue, word start, adaptive G 0 -> 8"] = dict(mode="adaptive", G_max=8.0, kappa=1.0,
-                                                                where="output_wordstart")
+        conds[f"OUTPUT word fatigue (prefix-safe, any format), fixed G={G}"] = dict(mode="fixed", G=G,
+                                                                                   where="output_word")
+    conds["OUTPUT word fatigue (prefix-safe, any format), adaptive G 0 -> 8"] = dict(
+        mode="adaptive", G_max=8.0, kappa=1.0, where="output_word")
+    tag = re.sub(r"[^A-Za-z0-9.]+", "_", a.model)
+    out = os.path.join(os.path.dirname(__file__), "..", "results", "qwen_" + tag + ".json")
     R = {"model": a.model, "lists_per_N": a.lists, "results": {}}
+    if os.path.exists(out):                 # fix: never wipe earlier conditions, merge into them
+        R = json.load(open(out))
+        R.setdefault("results", {})
+    dump_path = os.path.join(os.path.dirname(__file__), "..", "results", "qwen_" + tag + "_failures.txt")
     for name, cond in conds.items():
         if a.only and a.only not in name:
             continue
         R["results"][name] = {}
         for n in a.n:
             rng = random.Random(1000 + n)
-            rs = [run(model, tok, rng.sample(WORDS, n), cond, max_new=n * 6 + 20) for _ in range(a.lists)]
-            R["results"][name][f"N={n}"] = {k: round(sum(r[k] for r in rs) / len(rs), 3) for k in rs[0]}
+            rs = []
+            for li in range(a.lists):
+                items = rng.sample(WORDS, n)
+                r = run(model, tok, items, cond, max_new=n * 6 + 20)
+                if a.dump and (r["duplicates"] > 0 or r["foreign"] > 2):
+                    with open(dump_path, "a", encoding="utf-8") as fh:
+                        fh.write(f"=== {name} | N={n} | list {li} | dup={r['duplicates']} foreign={r['foreign']}\n")
+                        fh.write(r["_text"][:3000] + "\n\n")
+                rs.append(r)
+            R["results"][name][f"N={n}"] = {k: round(sum(r[k] for r in rs) / len(rs), 3)
+                                             for k in rs[0] if not k.startswith("_")}
         print(name, R["results"][name], flush=True)
-    out = os.path.join(os.path.dirname(__file__), "..", "results",
-                       "qwen_" + re.sub(r"[^A-Za-z0-9.]+", "_", a.model) + ".json")
-    json.dump(R, open(out, "w"), indent=1)
+        json.dump(R, open(out, "w"), indent=1)   # save after every condition
     print("wrote", out)
 
 

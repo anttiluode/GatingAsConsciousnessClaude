@@ -254,7 +254,13 @@ Beyond the trained range (N ≥ 16), exact recall is 0% in every condition.
 
 - **On the pretrained model, attention fatigue is the kind that works,** the opposite of the tiny model. G = 2–4 removes almost all repeats on 60-word lists (3.13 → 0.23). G = 8 brings them back, so there is a sweet spot. Small gains do nothing at all: this model's attention scores are on a much larger scale.
 - **The feedback loop is the best condition here,** and it is the first time today the loop beats every constant. It leaves recall untouched while things go well (identical to plain at N = 20 and 40), and when the model starts repeating it removes the repeats and gets the best coverage (84.6%). The margin is small (30 lists), but it is the shape Astra proposed. The flipped loop is clearly worse.
-- **Output fatigue hurts Qwen badly, most likely because of how the script applies it.** Qwen writes words as several tokens, many shared between words. Penalising every token already used breaks the spelling of *other* words, hence up to 20 stray words per list. A fair version penalises only the first token of an already-written word, at the start of a line. That variant (`OUTPUT fatigue, word start`) is added to the script and not yet run.
+- **Output fatigue hurt Qwen, but those runs were broken** (Neon's audit of the script, confirmed in the code):
+  1. token-level output fatigue took its token set from the whole list span, which includes the **newline** token, so every line written made the next newline harder and lists were cut short;
+  2. the first word-start version fired only right after a newline and only on the bare lowercase form, and the identical 3.133 duplicates at N = 60 in *every* output run (even G = 8) show it never touched the lists that loop;
+  3. it penalised first tokens shared with words not yet written, so writing *walnut* could block *wallet*;
+  4. `--only` overwrote the results file. The earlier rows are restored from the console log and marked as buggy in `results/qwen_Qwen_Qwen2.5_0.5B_Instruct.json`.
+
+  The script now tires only letter tokens, and the word-level version fires at any word boundary across bare, spaced and capitalised forms, skipping any first token an unwritten word still needs. It merges results and can dump the raw text of looping lists (`--dump`), to see what format the N = 60 loops take. These fixes were exercised end to end here with a stand-in tokenizer and model, but **a fair output-fatigue result on Qwen does not exist yet**.
 
 So the tiny model's explanation, that "the model knows an item is done by attending back to it", is **not** a general property of transformers, and neither is "output fatigue works, attention fatigue fails". Which place works depends on the model and on how words map to tokens. A lower duplicate count alone also can't tell a broken loop from an interrupted, useful second pass. Astra and Sol both pointed out that returning can be a feature, and Sol is testing that directly (GatingAsConsciousness).
 
@@ -303,10 +309,10 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified, tiny model only | attention-level fatigue causes repetition in the tiny trained Qwen2 (99% → 6% exact at N=8 with G=1) |
 | verified (Antti's run) | in pretrained Qwen2.5-0.5B, attention fatigue at G=2–4 cuts duplicates 3.13 → 0.23 on 60-word lists; G=8 brings them back |
 | verified, small margin (Antti's run) | on Qwen the stall-driven loop is the best condition: recall untouched when fine, best coverage (84.6% vs 82.2%) at N=60; flipped loop worse |
-| verified, likely a script artefact | token-level output fatigue hurts Qwen (multi-token words share tokens); word-start version added, not yet run |
+| retracted (script bugs) | output fatigue on Qwen: newline was tired, word-start bias missed the looping lists; fixed, not yet rerun |
 | verified (replication) | output-level fatigue (frequency penalty, same global gain) removes repetition and raises coverage 46% → 63% at N=24 |
 | verified, negative | neither kind recovers forgotten items beyond the trained length; the loop doesn't beat a high constant |
-| not yet run | word-start output fatigue on Qwen; a test where returning is sometimes correct (Sol, in progress) |
+| not yet run | fair (prefix-safe, any-format) output fatigue on Qwen; a test where returning is sometimes correct (Sol, in progress) |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |
 
