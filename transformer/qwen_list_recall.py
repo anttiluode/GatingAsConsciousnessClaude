@@ -158,7 +158,7 @@ def main():
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
     ap.add_argument("--n", type=int, nargs="+", default=[20, 40, 60])
     ap.add_argument("--lists", type=int, default=30)
-    ap.add_argument("--only", default=None, help="run only conditions whose name contains this text")
+    ap.add_argument("--only", nargs="+", default=None, help="run only conditions whose name contains any of these")
     ap.add_argument("--dump", action="store_true", help="write the raw text of looping/strayed lists to results/")
     a = ap.parse_args()
     install()
@@ -179,7 +179,7 @@ def main():
                                                                                    where="output_word")
     conds["OUTPUT word fatigue (prefix-safe, any format), adaptive G 0 -> 8"] = dict(
         mode="adaptive", G_max=8.0, kappa=1.0, where="output_word")
-    tag = re.sub(r"[^A-Za-z0-9.]+", "_", a.model)
+    tag = re.sub(r"[^A-Za-z0-9.]+", "_", a.model) + (f"_lists{a.lists}" if a.lists != 30 else "")
     out = os.path.join(os.path.dirname(__file__), "..", "results", "qwen_" + tag + ".json")
     R = {"model": a.model, "lists_per_N": a.lists, "results": {}}
     if os.path.exists(out):                 # fix: never wipe earlier conditions, merge into them
@@ -187,7 +187,7 @@ def main():
         R.setdefault("results", {})
     dump_path = os.path.join(os.path.dirname(__file__), "..", "results", "qwen_" + tag + "_failures.txt")
     for name, cond in conds.items():
-        if a.only and a.only not in name:
+        if a.only and not any(o in name for o in a.only):
             continue
         R["results"][name] = {}
         for n in a.n:
