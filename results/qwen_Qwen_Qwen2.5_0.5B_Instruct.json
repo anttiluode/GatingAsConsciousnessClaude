@@ -3,18 +3,6 @@
  "lists_per_N": 30,
  "results": {
   "off (plain model)": {
-   "N=20": {
-    "exact": 0.867,
-    "coverage": 0.898,
-    "duplicates": 0.0,
-    "foreign": 0.133
-   },
-   "N=40": {
-    "exact": 0.833,
-    "coverage": 0.958,
-    "duplicates": 0.033,
-    "foreign": 0.167
-   },
    "N=60": {
     "exact": 0.6,
     "coverage": 0.822,
