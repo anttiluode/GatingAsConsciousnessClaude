@@ -78,6 +78,8 @@ a{color:inherit}code{font-size:12.5px}
       <label>Temperature <input type="range" id="temp" min="0" max="1.2" step="0.05" value="0"></label>
       <label>Tokens per turn <input type="range" id="maxtok" min="32" max="400" step="8" value="200"></label>
       <label>Keep thinking on its own <input type="checkbox" id="keep"></label>
+      <label style="display:block">Loop prompt (sent each time it keeps thinking)
+        <textarea id="autoMsg" rows="2" style="width:100%;font:inherit;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:4px 6px;resize:vertical">Go on. Say something you have not said yet.</textarea></label>
       <div class="btns"><button class="ghost" id="stop" disabled>Stop</button><button class="ghost" id="replay" disabled>Replay last message</button><button class="ghost" id="reset" disabled>New conversation</button></div>
       <p class="note">Replay rebuilds the conversation up to your last message with fresh gates and answers it again with the current settings, so you can compare.</p>
     </div>
@@ -294,7 +296,7 @@ async function turn(text, role) {
   } catch (e) { addTurn('auto', '[error: ' + e.message + ']'); console.error(e); }
   busy = false; $('send').disabled = false; $('stop').disabled = true; $('replay').disabled = history.length === 0;
   draw(); stats();
-  if ($('keep').checked && !stopFlag) setTimeout(() => turn(AUTO, 'auto'), 700);
+  if ($('keep').checked && !stopFlag) setTimeout(() => turn($('autoMsg').value.trim() || AUTO, 'auto'), 700);
 }
 
 async function replay() {
