@@ -116,15 +116,19 @@ def install():
 
 
 @torch.no_grad()
-def generate(model, input_ids, max_new_tokens, eos_id=None, on_token=None):
+def generate(model, input_ids, max_new_tokens, eos_id=None, on_token=None, logit_bias=None):
     """Greedy generation with the fatigue state updated after every forward pass.
-    on_token(token_id, step) may change STATE.G (the adaptive loop) and may return True to stop."""
+    on_token(token_id, step) may change STATE.G (the adaptive loop) and may return True to stop.
+    logit_bias(logits) -> logits lets fatigue act on the output instead (a frequency penalty)."""
     out = model(input_ids=input_ids, use_cache=True)
     STATE.step_end()
     past = out.past_key_values
     tokens = []
     for step in range(max_new_tokens):
-        nxt = int(out.logits[0, -1].argmax())
+        lg = out.logits[0, -1]
+        if logit_bias is not None:
+            lg = logit_bias(lg)
+        nxt = int(lg.argmax())
         tokens.append(nxt)
         if eos_id is not None and nxt == eos_id:
             break

@@ -32,6 +32,7 @@ from transformer.fatigue_attention import STATE, generate, install  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--quick", action="store_true")
 ap.add_argument("--steps", type=int, default=None)
+ap.add_argument("--only", default=None, help="run only conditions whose name contains this; merge into the results file")
 a = ap.parse_args()
 
 PAD, BOS, SEP, EOS = 0, 1, 2, 3
@@ -104,7 +105,8 @@ def evaluate(model, n, lists, cond):
         p, _ = make(n, rng)
         items = p[1:-1]
         mode = cond["mode"]
-        STATE.reset(G=cond.get("G", 0.0), decay=cond.get("decay", 0.9), enabled=(mode != "off"),
+        where = cond.get("where", "attention")
+        STATE.reset(G=cond.get("G", 0.0), decay=cond.get("decay", 0.9), enabled=(mode != "off" and where == "attention"),
                     only_first=len(p) if cond.get("prompt_only", True) else None)
         seen, since = set(), [0]
 
@@ -125,7 +127,23 @@ def evaluate(model, n, lists, cond):
             STATE.G = 0.0
         if mode == "inverted":
             STATE.G = cond["G_max"]
-        out = generate(model, torch.tensor([p]), max_new_tokens=2 * n + 4, eos_id=EOS, on_token=on_token)
+        counts = {}
+
+        def logit_bias(lg):
+            # output-level fatigue: every token already written loses G per earlier use
+            if where != "output" or not counts:
+                return lg
+            lg = lg.clone()
+            for tok, c in counts.items():
+                lg[tok] -= STATE.G * c
+            return lg
+
+        def on_token_counted(tok, step):
+            counts[tok] = counts.get(tok, 0) + 1
+            return on_token(tok, step)
+
+        out = generate(model, torch.tensor([p]), max_new_tokens=2 * n + 4, eos_id=EOS,
+                       on_token=on_token_counted, logit_bias=logit_bias)
         res.append(score(items, out))
     return {k: round(sum(r[k] for r in res) / len(res), 3) for k in res[0]}
 
@@ -149,15 +167,23 @@ def main():
     conds["adaptive: G 0 -> 8 while repeating"] = dict(mode="adaptive", G_max=8.0, kappa=1.0)
     conds["inverted: G 8 -> 0 while repeating"] = dict(mode="inverted", G_max=8.0, kappa=1.0)
     conds["fixed G=4, all positions (not just the list)"] = dict(mode="fixed", G=4.0, prompt_only=False)
+    for G in (0.5, 2.0, 8.0):
+        conds[f"OUTPUT fatigue, fixed G={G}"] = dict(mode="fixed", G=G, where="output")
+    conds["OUTPUT fatigue, adaptive G 0 -> 8"] = dict(mode="adaptive", G_max=8.0, kappa=1.0, where="output")
+    conds["OUTPUT fatigue, inverted G 8 -> 0"] = dict(mode="inverted", G_max=8.0, kappa=1.0, where="output")
     Ns = (8, 12, 16, 20, 24) if not a.quick else (8, 16)
     lists = 120 if not a.quick else 20
+    out = os.path.join(HERE, "..", "results", "transformer_quick.json" if a.quick else "transformer.json")
     R = {"train_N": TRAIN_N, "lists_per_N": lists, "results": {}}
+    if a.only and os.path.exists(out):
+        R = json.load(open(out))
     for name, cond in conds.items():
+        if a.only and a.only not in name:
+            continue
         R["results"][name] = {}
         for n in Ns:
             R["results"][name][f"N={n}"] = evaluate(model, n, lists, cond)
         print(name, R["results"][name], flush=True)
-    out = os.path.join(HERE, "..", "results", "transformer_quick.json" if a.quick else "transformer.json")
     json.dump(R, open(out, "w"), indent=1)
 
 
