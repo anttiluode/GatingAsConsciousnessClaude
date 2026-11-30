@@ -487,7 +487,9 @@ Libet, Gleason, Wright & Pearl 1983 and Libet 1985 ("free won't"); Brass & Hagga
 | verified (E9) | the neuron forward equals HF Qwen2 at gain 1 (3e-7); unit/head gains and the inner loop act as specified; the browser neuron patch equals it (7e-7); JS field = Python field (6e-8) |
 | verified, synthetic only (E9) | units that start looping tire to gain ~0.34 within 20 tokens, others stay ~0.95 |
 | observed (E9, one real browser run) | neuron fatigue kept Qwen fluent but, with a whole-conversation repetition signal and an uncapped boost, drove it into one stock answer (G in effect ~17); lowering G restored varied replies; a within-turn list loop ("United Kingdom" x30) was not broken at G = 1 |
-| fixed (E9) | repetition window 64 tokens, boost capped at 2x, rest while reading, rolling context that keeps the neurons' state |
+| fixed (E9) | repetition window 64 tokens, boost capped at 2x, rest while reading, rolling context that keeps the neurons' state; long prefills fed in 128-token chunks (the stock graph's all-position logits overflowed a WebGPU buffer after a long chat) |
+| observed (E9, second real run) | with the unit threshold raised, units barely tire and Qwen behaves close to plain: it still loops inside a turn ("the stars" to the token limit) but answers the next turn freshly ("I'm sorry, I can't continue"); the pull-out happens between turns, not inside a loop |
+| open (E9) | loops are periodic (a unit fires every 3rd token in "the stars, the stars"), while the unit rule catches only firing sustained token after token; the new "unit memory" slider (longer facilitation) is the knob to test that |
 | not yet run (E9) | the controlled comparison on the real model (experiments/neuron_qwen.py) |
 | open | the experience question: none of this addresses why access would feel like anything |
 | open | a gate whose *settings* (not only decisions) are learned by the thinker from its own outcomes |

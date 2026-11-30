@@ -72,7 +72,8 @@ a{color:inherit}code{font-size:12.5px}
         <option value="off">off (plain Qwen)</option>
       </select></label>
       <label>Unit fatigue G <input type="range" id="G" min="0" max="4" step="0.1" value="1"></label>
-      <label>Unit threshold <input type="range" id="theta" min="3.5" max="8" step="0.1" value="5"></label>
+      <label>Unit threshold (× usual) <input type="range" id="theta" min="1.05" max="1.95" step="0.05" value="1.5"></label>
+      <label>Unit memory <input type="range" id="mem" min="0.7" max="0.97" step="0.01" value="0.7"></label>
       <label>Head threshold <input type="range" id="thetah" min="4" max="9" step="0.1" value="6"></label>
       <label>Temperature <input type="range" id="temp" min="0" max="1.2" step="0.05" value="0"></label>
       <label>Tokens per turn <input type="range" id="maxtok" min="32" max="400" step="8" value="200"></label>
@@ -171,12 +172,17 @@ $('load').onclick = async () => {
 };
 { const q = new URLSearchParams(location.search).get('model'); if (q) { $('url').value = q; setTimeout(() => $('load').click(), 0); } }
 
+// unit threshold is set as "sustained at this many times the unit's usual level"; with memory
+// lam, steady usual firing gives s = 1 / (1 - lam), so theta = level / (1 - lam). Longer memory
+// lets tiredness build from firing that recurs every few tokens (a loop), not only in a row.
+const unitParams = () => { const lam = +$('mem').value;
+  return { G: +$('G').value, lam, theta: +$('theta').value / (1 - lam), theta_h: +$('thetah').value }; };
 const enc = s => tok.encode(s, { add_special_tokens: false }).ids;
 const dec = ids => (ids && ids.length) ? tok.decode(ids, { skip_special_tokens: true }) : '';
 const free = t => { if (t && t.location === 'gpu-buffer') t.dispose(); };
 
 function newField() {
-  return new NeuronField(C.B, C.I, C.H, $('mode').value, { G: +$('G').value, theta: +$('theta').value, theta_h: +$('thetah').value });
+  return new NeuronField(C.B, C.I, C.H, $('mode').value, unitParams());
 }
 function resetKV() {
   kv.forEach(free);
@@ -186,7 +192,15 @@ function resetKV() {
 }
 function newConversation() { resetKV(); field = newField(); history = []; $('log').innerHTML = ''; draw(); stats(); }
 
+// the stock graph returns logits for every new position ([1, q, 151936] floats), so a long
+// prefill (rebuilding a conversation) is fed in chunks to stay under the GPU's buffer limits
+const CHUNK = +new URLSearchParams(location.search).get('chunk') || 128;
 async function forward(ids, fg, hg) {
+  let r = null;
+  for (let i = 0; i < ids.length; i += CHUNK) r = await forwardOne(ids.slice(i, i + CHUNK), fg, hg);
+  return r;
+}
+async function forwardOne(ids, fg, hg) {
   const L = C.L, q = ids.length, K = past + q;
   const i64 = (a, d) => new ort.Tensor('int64', BigInt64Array.from(a.map(BigInt)), d);
   const hgx = new Float32Array(C.B * C.D);
@@ -252,7 +266,7 @@ async function answer(text, role, label) {
   for (let step = 0; step < maxTok && !stopFlag; step++) {
     if (past + ids.length > MAX_CTX) break;
     const t0 = performance.now();
-    Object.assign(field.p, { G: +$('G').value, theta: +$('theta').value, theta_h: +$('thetah').value });
+    Object.assign(field.p, unitParams());
     if (ids.length > 1) field.rest(ids.length - 1);    // reading a message is time passing: recovery
     const { fg, hg } = field.gains();
     const r = await forward(ids, fg, hg);
