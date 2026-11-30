@@ -1,0 +1,139 @@
+"""E6 on a real model: attention fatigue in Qwen, word-list recall with an exact checker.
+
+Run on your own GPU (RTX 3060 12 GB is plenty for 0.5B-1.7B models):
+
+    pip install torch transformers accelerate
+    python transformer/qwen_list_recall.py --model Qwen/Qwen2.5-0.5B-Instruct
+    python transformer/qwen_list_recall.py --model Qwen/Qwen3-1.7B --n 40 60 80
+
+The model sees a list of N distinct words and is asked to write each exactly once, one per
+line, then END. Attention fatigue (transformer/fatigue_attention.py) applies only to the list's
+own tokens: as the model attends to a word while writing it, that word tires, and one global
+gain G sets how much the tiredness counts. Conditions: plain model, fixed G, an adaptive loop
+(G rises while the model repeats itself or writes words not on the list), and the same loop
+with its sign flipped as a control.
+
+Checker: correct only if the written set equals the list, with no repeats and nothing extra.
+Writes results/qwen_<model>.json.
+"""
+import argparse
+import json
+import math
+import os
+import random
+import re
+import sys
+
+import torch
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from transformer.fatigue_attention import STATE, generate, install  # noqa: E402
+
+WORDS = """apple river candle mirror pencil garden window ladder rocket violin tiger blanket
+anchor button castle dragon engine forest guitar hammer island jacket kettle lemon magnet
+needle orange parrot quilt rabbit saddle tomato umbrella velvet wagon yogurt zipper bottle
+camera desert feather glacier harbor igloo jungle kitten lantern meadow napkin oyster pillow
+pyramid raven shovel teapot tunnel valley walnut whistle anvil barrel cactus dolphin falcon
+goblet helmet iceberg jigsaw koala lobster marble nectar orchid pepper quartz rhubarb sponge
+thimble turnip vortex wallet yacht zebra acorn beacon cobweb dagger emerald fossil gravel""".split()
+
+
+def parse(text):
+    text = text.split("END")[0]
+    out = []
+    for line in re.split(r"[\n,]", text):
+        w = re.sub(r"[^a-z]", "", line.lower())
+        if w:
+            out.append(w)
+    return out
+
+
+def score(items, words):
+    got = [w for w in words if w in items]
+    return dict(exact=(sorted(words) == sorted(items)), coverage=len(set(got)) / len(items),
+                duplicates=len(got) - len(set(got)), foreign=len(words) - len(got))
+
+
+def build_prompt(tok, items):
+    head = "Here is a list of words:\n"
+    body = "\n".join(items)
+    tail = "\n\nWrite every word from the list exactly once, one per line, in any order. Then write END."
+    msgs = [{"role": "user", "content": head + body + tail}]
+    kw = {"enable_thinking": False} if "qwen3" in tok.name_or_path.lower() else {}
+    full = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, **kw)
+    ids = tok(full, return_tensors="pt").input_ids
+    # locate the list's tokens: everything between the end of `head` and the start of `tail`
+    a = full.index(head) + len(head)
+    b = full.index(tail)
+    enc = tok(full, return_offsets_mapping=True)
+    offs = enc["offset_mapping"]
+    span = [i for i, (s, e) in enumerate(offs) if s >= a and e <= b]
+    return ids, (min(span), max(span) + 1)
+
+
+def run(model, tok, items, cond, max_new):
+    ids, span = build_prompt(tok, items)
+    ids = ids.to(model.device)
+    mode = cond["mode"]
+    STATE.reset(G=cond.get("G", 0.0), decay=cond.get("decay", 0.9), enabled=(mode != "off"), span=span)
+    if mode == "adaptive":
+        STATE.G = 0.0
+    if mode == "inverted":
+        STATE.G = cond["G_max"]
+    text, seen, since, n_words = [""], set(), [0], [0]
+
+    def on_token(t, step):
+        text[0] += tok.decode([t])
+        words = parse(text[0])
+        complete = words[:-1] if not text[0].endswith("\n") else words
+        while n_words[0] < len(complete):          # a word was just finished
+            w = complete[n_words[0]]
+            n_words[0] += 1
+            if w in items and w not in seen:
+                seen.add(w)
+                since[0] = 0
+            else:
+                since[0] += 1
+        if mode == "adaptive":
+            STATE.G = cond["G_max"] * (1 - math.exp(-since[0] / cond["kappa"]))
+        elif mode == "inverted":
+            STATE.G = cond["G_max"] * math.exp(-since[0] / cond["kappa"])
+        return "END" in text[0]
+
+    generate(model, ids, max_new_tokens=max_new, eos_id=tok.eos_token_id, on_token=on_token)
+    return score(items, parse(text[0]))
+
+
+def main():
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    ap.add_argument("--n", type=int, nargs="+", default=[20, 40, 60])
+    ap.add_argument("--lists", type=int, default=30)
+    a = ap.parse_args()
+    install()
+    tok = AutoTokenizer.from_pretrained(a.model)
+    model = AutoModelForCausalLM.from_pretrained(a.model, torch_dtype=torch.float16 if torch.cuda.is_available()
+                                                 else torch.float32, attn_implementation="fatigue")
+    model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
+    conds = {"off (plain model)": dict(mode="off")}
+    for G in (0.5, 1.0, 2.0, 4.0, 8.0):
+        conds[f"fixed G={G}"] = dict(mode="fixed", G=G)
+    conds["adaptive: G 0 -> 8 while repeating"] = dict(mode="adaptive", G_max=8.0, kappa=1.0)
+    conds["inverted: G 8 -> 0 while repeating"] = dict(mode="inverted", G_max=8.0, kappa=1.0)
+    R = {"model": a.model, "lists_per_N": a.lists, "results": {}}
+    for name, cond in conds.items():
+        R["results"][name] = {}
+        for n in a.n:
+            rng = random.Random(1000 + n)
+            rs = [run(model, tok, rng.sample(WORDS, n), cond, max_new=n * 6 + 20) for _ in range(a.lists)]
+            R["results"][name][f"N={n}"] = {k: round(sum(r[k] for r in rs) / len(rs), 3) for k in rs[0]}
+        print(name, R["results"][name], flush=True)
+    out = os.path.join(os.path.dirname(__file__), "..", "results",
+                       "qwen_" + re.sub(r"[^A-Za-z0-9.]+", "_", a.model) + ".json")
+    json.dump(R, open(out, "w"), indent=1)
+    print("wrote", out)
+
+
+if __name__ == "__main__":
+    main()
